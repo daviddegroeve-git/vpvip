@@ -16,6 +16,8 @@ public partial class PlaylistWindow : Window
 
     public void DetachContent() => PlaylistHost.Content = null;
 
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
     protected override void OnClosing(CancelEventArgs e)
     {
         if (!AllowRealClose)

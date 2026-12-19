@@ -7,8 +7,26 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="{StaticResource BgPrimary}"
-        Foreground="{StaticResource TextPrimary}">
-    <Grid Margin="20">
+        Foreground="{StaticResource TextPrimary}"
+        BorderBrush="{StaticResource BorderSubtle}"
+        BorderThickness="1">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Height="32">
+            <Grid>
+                <TextBlock Text="Shortcuts &amp; Mouse Controls — VPVIP" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"/>
+                <Button Content="✕" Style="{StaticResource ChromeCloseButtonStyle}" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click" ToolTip="Close"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
@@ -34,6 +52,7 @@
         <Grid Grid.Row="1">
             <Button Content="Customize Shortcuts..." Style="{StaticResource TransportButtonStyle}" HorizontalAlignment="Left" Click="OpenPreferences_Click"/>
             <Button Content="Close" Style="{StaticResource PrimaryTransportButtonStyle}" HorizontalAlignment="Right" Click="Close_Click"/>
+        </Grid>
         </Grid>
     </Grid>
 </Window>

@@ -8,7 +8,12 @@
         MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgPrimary}"
-        Foreground="{StaticResource TextPrimary}">
+        Foreground="{StaticResource TextPrimary}"
+        BorderBrush="{StaticResource BorderSubtle}"
+        BorderThickness="1">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <Style TargetType="TabControl">
             <Setter Property="Background" Value="{StaticResource BgPrimary}"/>
@@ -41,13 +46,21 @@
         </Style>
     </Window.Resources>
 
-    <Grid Margin="16">
+    <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TabControl x:Name="SettingsTabs" Grid.Row="0">
+        <Border Grid.Row="0" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Height="32">
+            <Grid>
+                <TextBlock Text="Preferences — VPVIP" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"/>
+                <Button Content="✕" Style="{StaticResource ChromeCloseButtonStyle}" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True" Click="Cancel_Click" ToolTip="Close"/>
+            </Grid>
+        </Border>
+
+        <TabControl x:Name="SettingsTabs" Grid.Row="1" Margin="16,8,16,0">
             <!-- Tab 1: General & Subtitles -->
             <TabItem Header="General &amp; Subtitles">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,14,4,4">
@@ -111,7 +124,7 @@
             </TabItem>
         </TabControl>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,14,16,16">
             <Button Content="Cancel" Style="{StaticResource TransportButtonStyle}" Click="Cancel_Click" Margin="0,0,8,0"/>
             <Button Content="Save" Style="{StaticResource PrimaryTransportButtonStyle}" Click="Save_Click"/>
         </StackPanel>
