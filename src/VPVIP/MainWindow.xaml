@@ -24,7 +24,7 @@
         </Grid.RowDefinitions>
 
         <!-- Classic Menu Bar -->
-        <Menu x:Name="TopMenuBar" Grid.Row="0">
+        <Menu x:Name="TopMenuBar" Grid.Row="0" MouseLeave="TopMenuBar_MouseLeave">
             <MenuItem Header="_File">
                 <MenuItem Header="_Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
                 <MenuItem Header="Open _Folder..." Click="OpenFolder_Click"/>
@@ -100,12 +100,14 @@
         <Grid Grid.Row="1" Background="Black">
             <vlc:VideoView x:Name="VideoView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                 <Grid Background="#01000000"
+                      Focusable="True"
                       AllowDrop="True"
                       Drop="Window_Drop"
                       DragOver="Window_DragOver"
                       MouseWheel="VideoSurface_MouseWheel"
                       MouseLeftButtonDown="VideoSurface_MouseLeftButtonDown"
-                      MouseMove="Window_MouseMove">
+                      MouseMove="Window_MouseMove"
+                      PreviewKeyDown="VideoOverlay_PreviewKeyDown">
                     <Grid.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="Play / Pause" InputGestureText="Space" Click="PlayPause_Click"/>
@@ -128,9 +130,17 @@
                             </MenuItem>
                             <Separator/>
                             <MenuItem Header="Fullscreen" InputGestureText="F11 / Double-click" Click="Fullscreen_Click"/>
+                            <MenuItem Header="Toggle Minimal Mode" InputGestureText="Ctrl+M" Click="ContextMinimalMode_Click"/>
                             <MenuItem Header="Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
                         </ContextMenu>
                     </Grid.ContextMenu>
+
+                    <!-- Top Hover Strip to Reveal Menu in Minimal Mode -->
+                    <Border Height="14"
+                            VerticalAlignment="Top"
+                            HorizontalAlignment="Stretch"
+                            Background="#01000000"
+                            MouseEnter="TopMenuHoverZone_MouseEnter"/>
                     <!-- Brief Non-Blocking OSD Overlay -->
                     <Border x:Name="OsdBanner"
                             Background="#CC18181B"

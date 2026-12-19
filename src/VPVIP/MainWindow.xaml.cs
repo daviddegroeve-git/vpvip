@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _uiTimer;
     private readonly DispatcherTimer _overlayHideTimer;
     private readonly DispatcherTimer _osdTimer;
+    private readonly DispatcherTimer _minimalMenuHideTimer;
     private readonly string? _initialFile;
 
     private LibVLC? _libVlc;
@@ -54,6 +55,22 @@ public partial class MainWindow : Window
         {
             _osdTimer.Stop();
             OsdBanner.Visibility = Visibility.Collapsed;
+        };
+
+        _minimalMenuHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _minimalMenuHideTimer.Tick += (_, _) =>
+        {
+            if (!MinimalModeMenuItem.IsChecked || _isFullscreen)
+            {
+                _minimalMenuHideTimer.Stop();
+                return;
+            }
+            bool anySubmenuOpen = TopMenuBar.Items.OfType<MenuItem>().Any(m => m.IsSubmenuOpen);
+            if (!TopMenuBar.IsMouseOver && !anySubmenuOpen && !TopMenuBar.IsKeyboardFocusWithin)
+            {
+                _minimalMenuHideTimer.Stop();
+                TopMenuBar.Visibility = Visibility.Collapsed;
+            }
         };
 
         Loaded += MainWindow_Loaded;
@@ -462,8 +479,38 @@ public partial class MainWindow : Window
 
     private void Fullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
     private void AlwaysOnTop_Click(object sender, RoutedEventArgs e) => Topmost = AlwaysOnTopMenuItem.IsChecked;
-    private void MinimalMode_Click(object sender, RoutedEventArgs e) =>
+    private void MinimalMode_Click(object sender, RoutedEventArgs e)
+    {
+        _minimalMenuHideTimer.Stop();
         TopMenuBar.Visibility = MinimalModeMenuItem.IsChecked ? Visibility.Collapsed : Visibility.Visible;
+        if (MinimalModeMenuItem.IsChecked)
+            SetStatus("Minimal mode: hover top edge or press Alt for menu");
+    }
+
+    private void ContextMinimalMode_Click(object sender, RoutedEventArgs e)
+    {
+        MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked;
+        MinimalMode_Click(sender, e);
+    }
+
+    private void TopMenuHoverZone_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (MinimalModeMenuItem.IsChecked && !_isFullscreen)
+        {
+            TopMenuBar.Visibility = Visibility.Visible;
+            _minimalMenuHideTimer.Stop();
+            _minimalMenuHideTimer.Start();
+        }
+    }
+
+    private void TopMenuBar_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (MinimalModeMenuItem.IsChecked && !_isFullscreen)
+        {
+            _minimalMenuHideTimer.Stop();
+            _minimalMenuHideTimer.Start();
+        }
+    }
 
     private void AspectRatio_Click(object sender, RoutedEventArgs e)
     {
@@ -574,8 +621,18 @@ public partial class MainWindow : Window
     private void VideoSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ClickCount == 2)
+        {
             ToggleFullscreen();
+            return;
+        }
+
+        Activate();
+        Focus();
+        if (sender is IInputElement el)
+            Keyboard.Focus(el);
     }
+
+    private void VideoOverlay_PreviewKeyDown(object sender, KeyEventArgs e) => HandleShortcutKey(e);
 
     private void Window_MouseMove(object sender, MouseEventArgs e)
     {
@@ -620,6 +677,24 @@ public partial class MainWindow : Window
         {
             ToggleFullscreen();
             e.Handled = true;
+            return;
+        }
+
+        if (MinimalModeMenuItem.IsChecked && !_isFullscreen &&
+            (e.Key is Key.LeftAlt or Key.RightAlt || (e.Key == Key.System && e.SystemKey is Key.LeftAlt or Key.RightAlt)))
+        {
+            if (TopMenuBar.Visibility != Visibility.Visible)
+            {
+                TopMenuBar.Visibility = Visibility.Visible;
+                _minimalMenuHideTimer.Stop();
+                _minimalMenuHideTimer.Start();
+            }
+            else
+            {
+                TopMenuBar.Visibility = Visibility.Collapsed;
+                _minimalMenuHideTimer.Stop();
+                e.Handled = true;
+            }
             return;
         }
 
@@ -698,6 +773,7 @@ public partial class MainWindow : Window
         _uiTimer.Stop();
         _overlayHideTimer.Stop();
         _osdTimer.Stop();
+        _minimalMenuHideTimer.Stop();
         _overlayWindow?.Close();
         VideoView.MediaPlayer = null;
         VideoView.Dispose();
