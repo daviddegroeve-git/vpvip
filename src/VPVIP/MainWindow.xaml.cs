@@ -746,15 +746,23 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) != true)
             return;
 
-        var first = Directory.EnumerateFiles(dlg.FolderName)
-            .Where(f => FolderNavigationService.SupportedVideoExtensions.Contains(Path.GetExtension(f)))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
+        var videos = PlaylistService.CollectVideosFromFolder(dlg.FolderName)
+            .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-        if (first is not null)
-            OpenMedia(first);
+        if (videos.Count > 0)
+        {
+            if (_playlistControl is not null)
+            {
+                _playlistControl.Items.Clear();
+                _playlistControl.AddFiles(videos);
+            }
+            OpenMedia(videos[0]);
+        }
         else
+        {
             SetStatus("No supported video files found in folder.");
+        }
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();

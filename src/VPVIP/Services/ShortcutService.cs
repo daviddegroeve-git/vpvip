@@ -76,7 +76,7 @@ public static class ShortcutService
         new(ShortcutIds.SearchSubtitles, "Subtitles", "Search & Download Subtitles...", "Ctrl+Shift+S", true),
 
         // Advanced functions (grouped by section when Advanced is expanded)
-        new(ShortcutIds.OpenFolder, "File", "Open Folder...", "", false),
+        new(ShortcutIds.OpenFolder, "File", "Open Folder Files...", "", false),
         new(ShortcutIds.OpenPlaylist, "File", "Open Playlist (.vip)...", "", false),
         new(ShortcutIds.SavePlaylist, "File", "Save Playlist (.vip)...", "", false),
         new(ShortcutIds.Exit, "File", "Exit", "Alt+F4", false),

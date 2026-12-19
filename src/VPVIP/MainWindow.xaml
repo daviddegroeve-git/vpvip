@@ -47,7 +47,7 @@
                 <Menu x:Name="MainMenu" Grid.Column="0" BorderThickness="0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
             <MenuItem Header="_File">
                 <MenuItem Header="_Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
-                <MenuItem Header="Open _Folder..." Click="OpenFolder_Click"/>
+                <MenuItem Header="Open _Folder Files..." Click="OpenFolder_Click"/>
                 <MenuItem Header="Open _Playlist (.vip)..." Click="OpenPlaylist_Click"/>
                 <MenuItem Header="_Save Playlist (.vip)..." Click="SavePlaylist_Click"/>
                 <MenuItem x:Name="RecentFilesMenu" Header="_Recent Files"/>
@@ -205,6 +205,7 @@
                             <MenuItem Header="Playlist" InputGestureText="Ctrl+P" Click="TogglePlaylist_Click"/>
                             <MenuItem Header="Toggle Minimal Mode" InputGestureText="Ctrl+M" Click="ContextMinimalMode_Click"/>
                             <MenuItem Header="Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
+                            <MenuItem Header="Open Folder Files..." Click="OpenFolder_Click"/>
                             <Separator/>
                             <MenuItem Header="Preferences..." InputGestureText="Ctrl+," Click="Preferences_Click"/>
                         </ContextMenu>
@@ -313,7 +314,10 @@
                         <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="VPVIP Video Player" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
                             <TextBlock Text="Drop a video file here or click Open File to start watching" FontSize="13" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,16"/>
-                            <Button Content="Open Video File..." Style="{StaticResource PrimaryTransportButtonStyle}" Click="OpenFile_Click" HorizontalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="Open Video File..." Style="{StaticResource PrimaryTransportButtonStyle}" Click="OpenFile_Click" Margin="0,0,8,0"/>
+                                <Button Content="Open Folder Files..." Style="{StaticResource TransportButtonStyle}" Click="OpenFolder_Click"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </Grid>
