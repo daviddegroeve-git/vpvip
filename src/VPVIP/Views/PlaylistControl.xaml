@@ -18,6 +18,7 @@
             <Grid>
                 <TextBlock Text="Very Important Playlist (.vip)" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="DetachDockBtn" Content="Detach" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="DetachDock_Click" ToolTip="Attach / Detach Playlist"/>
                     <Button x:Name="PinBtn" Style="{StaticResource TransportButtonStyle}" Padding="7,4" Click="Pin_Click" ToolTip="Pin playlist open in Fullscreen">
                         <Path x:Name="PinIcon"
                               Data="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z"
@@ -29,7 +30,6 @@
                             </Path.RenderTransform>
                         </Path>
                     </Button>
-                    <Button x:Name="DetachDockBtn" Content="Detach" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="DetachDock_Click" ToolTip="Attach / Detach Playlist"/>
                     <Button Content="✕" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="Close_Click" ToolTip="Hide Playlist"/>
                 </StackPanel>
             </Grid>
