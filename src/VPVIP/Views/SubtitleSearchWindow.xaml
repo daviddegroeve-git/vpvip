@@ -1,0 +1,85 @@
+<Window x:Class="VPVIP.Views.SubtitleSearchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Search &amp; Download Subtitles — VPVIP"
+        Width="640"
+        Height="460"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgPrimary}"
+        Foreground="{StaticResource TextPrimary}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Search Inputs -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="70"/>
+                <ColumnDefinition Width="60"/>
+                <ColumnDefinition Width="60"/>
+                <ColumnDefinition Width="60"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <TextBlock Text="Title" Foreground="{StaticResource TextMuted}" FontSize="11"/>
+                <TextBox x:Name="TitleBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                <TextBlock Text="Year" Foreground="{StaticResource TextMuted}" FontSize="11"/>
+                <TextBox x:Name="YearBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                <TextBlock Text="Season" Foreground="{StaticResource TextMuted}" FontSize="11"/>
+                <TextBox x:Name="SeasonBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                <TextBlock Text="Episode" Foreground="{StaticResource TextMuted}" FontSize="11"/>
+                <TextBox x:Name="EpisodeBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                <TextBlock Text="Lang" Foreground="{StaticResource TextMuted}" FontSize="11"/>
+                <TextBox x:Name="LangBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,5"/>
+            </StackPanel>
+            <Button x:Name="SearchBtn" Grid.Column="5" Content="Search" Style="{StaticResource PrimaryTransportButtonStyle}" VerticalAlignment="Bottom" Click="Search_Click"/>
+        </Grid>
+
+        <TextBlock x:Name="StatusLabel" Grid.Row="1" Text="Ready" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,8"/>
+
+        <ListBox x:Name="ResultsList" Grid.Row="2"
+                 Background="{StaticResource BgSurface}"
+                 Foreground="{StaticResource TextPrimary}"
+                 BorderBrush="{StaticResource BorderSubtle}"
+                 MouseDoubleClick="ResultsList_MouseDoubleClick">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="4,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding FileName}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Column="1" Foreground="{StaticResource TextMuted}" Margin="12,0,0,0">
+                            <Run Text="{Binding Language, Mode=OneWay}"/>
+                            <Run Text=" | ↓ "/>
+                            <Run Text="{Binding DownloadCount, Mode=OneWay}"/>
+                        </TextBlock>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Button Content="Load From Local File..." Style="{StaticResource TransportButtonStyle}" HorizontalAlignment="Left" Click="LoadLocal_Click"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Style="{StaticResource TransportButtonStyle}" Click="Cancel_Click" Margin="0,0,8,0"/>
+                <Button x:Name="DownloadBtn" Content="Download &amp; Apply" Style="{StaticResource PrimaryTransportButtonStyle}" Click="Download_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

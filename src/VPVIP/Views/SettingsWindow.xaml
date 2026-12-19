@@ -1,0 +1,38 @@
+<Window x:Class="VPVIP.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Preferences — VPVIP"
+        Width="460"
+        Height="340"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BgPrimary}"
+        Foreground="{StaticResource TextPrimary}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Preferred Subtitle Language (ISO 639-1, e.g. en, es, fr)" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+            <TextBox x:Name="LanguageBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,14"/>
+
+            <TextBlock Text="OpenSubtitles.com REST API Key" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+            <TextBox x:Name="ApiKeyBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,4"/>
+            <TextBlock Text="Free API key available at opensubtitles.com/consumers (optional for local/manual subtitles)" Foreground="#71717A" FontSize="11" Margin="0,0,0,14"/>
+
+            <CheckBox x:Name="AutoFetchCheck" Content="Automatically search &amp; download subtitles when none are found locally" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,14"/>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Seek step (seconds):" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBox x:Name="SeekStepBox" Width="60" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,4"/>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Cancel" Style="{StaticResource TransportButtonStyle}" Click="Cancel_Click" Margin="0,0,8,0"/>
+            <Button Content="Save" Style="{StaticResource PrimaryTransportButtonStyle}" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
