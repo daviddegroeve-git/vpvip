@@ -122,7 +122,8 @@
                       MouseWheel="VideoSurface_MouseWheel"
                       MouseLeftButtonDown="VideoSurface_MouseLeftButtonDown"
                       MouseMove="Window_MouseMove"
-                      PreviewKeyDown="VideoOverlay_PreviewKeyDown">
+                      PreviewKeyDown="VideoOverlay_PreviewKeyDown"
+                      SizeChanged="VideoOverlayGrid_SizeChanged">
                     <Grid.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="Play / Pause" InputGestureText="Space" Click="PlayPause_Click"/>
@@ -157,7 +158,66 @@
                             VerticalAlignment="Top"
                             HorizontalAlignment="Stretch"
                             Background="#01000000"
+                            Panel.ZIndex="10"
                             MouseEnter="TopMenuHoverZone_MouseEnter"/>
+
+                    <!-- Left Edge Rewind Zone -->
+                    <Border x:Name="LeftSeekZone"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            Width="160"
+                            Margin="0,14,0,0"
+                            Opacity="0"
+                            Cursor="Hand"
+                            Visibility="Collapsed"
+                            MouseEnter="SeekZone_MouseEnter"
+                            MouseLeave="SeekZone_MouseLeave"
+                            MouseLeftButtonDown="LeftSeekZone_MouseLeftButtonDown">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                <GradientStop Color="#B80C0C10" Offset="0.0"/>
+                                <GradientStop Color="#660C0C10" Offset="0.45"/>
+                                <GradientStop Color="#000C0C10" Offset="1.0"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <TextBlock x:Name="LeftSeekZoneText"
+                                   Text="&lt; 10 secs"
+                                   Foreground="{StaticResource TextPrimary}"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Top"
+                                   Margin="0,18,0,0"/>
+                    </Border>
+
+                    <!-- Right Edge Forward Zone -->
+                    <Border x:Name="RightSeekZone"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Stretch"
+                            Width="160"
+                            Margin="0,14,0,0"
+                            Opacity="0"
+                            Cursor="Hand"
+                            Visibility="Collapsed"
+                            MouseEnter="SeekZone_MouseEnter"
+                            MouseLeave="SeekZone_MouseLeave"
+                            MouseLeftButtonDown="RightSeekZone_MouseLeftButtonDown">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="1,0.5" EndPoint="0,0.5">
+                                <GradientStop Color="#B80C0C10" Offset="0.0"/>
+                                <GradientStop Color="#660C0C10" Offset="0.45"/>
+                                <GradientStop Color="#000C0C10" Offset="1.0"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <TextBlock x:Name="RightSeekZoneText"
+                                   Text="&gt; 10 secs"
+                                   Foreground="{StaticResource TextPrimary}"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Top"
+                                   Margin="0,18,0,0"/>
+                    </Border>
                     <!-- Brief Non-Blocking OSD Overlay -->
                     <Border x:Name="OsdBanner"
                             Background="#CC18181B"

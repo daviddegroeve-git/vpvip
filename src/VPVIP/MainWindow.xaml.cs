@@ -139,6 +139,7 @@ public partial class MainWindow : Window
         MuteMenuItem.IsChecked = _settings.IsMuted;
         AutoFetchSubtitlesMenuItem.IsChecked = _settings.AutoFetchSubtitles;
         RememberPositionMenuItem.IsChecked = _settings.RememberLastPosition;
+        UpdateSeekZonesState(_currentFilePath is not null);
         RebuildRecentFilesMenu();
     }
 
@@ -155,6 +156,7 @@ public partial class MainWindow : Window
         _positionSaveTickCounter = 0;
         VideoOverlayGrid.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
         EmptyStatePanel.Visibility = Visibility.Collapsed;
+        UpdateSeekZonesState(isPlayingOrLoaded: true);
         EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
         Title = $"{Path.GetFileName(filePath)} — VPVIP";
 
@@ -779,6 +781,7 @@ public partial class MainWindow : Window
         SeekSlider.Value = 0;
         VideoOverlayGrid.Background = (System.Windows.Media.Brush)FindResource("BgPrimary");
         EmptyStatePanel.Visibility = Visibility.Visible;
+        UpdateSeekZonesState(isPlayingOrLoaded: false);
         EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
         SetStatus("Stopped");
     }
@@ -879,6 +882,74 @@ public partial class MainWindow : Window
     }
 
     private void VideoOverlay_PreviewKeyDown(object sender, KeyEventArgs e) => HandleShortcutKey(e);
+
+    private void UpdateSeekZonesState(bool isPlayingOrLoaded)
+    {
+        var vis = isPlayingOrLoaded ? Visibility.Visible : Visibility.Collapsed;
+        LeftSeekZone.Visibility = vis;
+        RightSeekZone.Visibility = vis;
+        LeftSeekZoneText.Text = $"< {_settings.SeekStepSeconds} secs";
+        RightSeekZoneText.Text = $"> {_settings.SeekStepSeconds} secs";
+    }
+
+    private void VideoOverlayGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double rawWidth = e.NewSize.Width * 0.16;
+        int rounded = (int)Math.Clamp(Math.Round(rawWidth / 10.0) * 10, 110, 280);
+        LeftSeekZone.Width = rounded;
+        RightSeekZone.Width = rounded;
+    }
+
+    private void SeekZone_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (sender is UIElement el)
+        {
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(1, TimeSpan.FromMilliseconds(140))
+            {
+                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn }
+            };
+            el.BeginAnimation(OpacityProperty, anim);
+        }
+    }
+
+    private void SeekZone_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (sender is UIElement el)
+        {
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromMilliseconds(160));
+            el.BeginAnimation(OpacityProperty, anim);
+        }
+    }
+
+    private void LeftSeekZone_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            ToggleFullscreen();
+        }
+        else
+        {
+            SeekRelativeSeconds(-1);
+            Activate();
+            Focus();
+        }
+        e.Handled = true;
+    }
+
+    private void RightSeekZone_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            ToggleFullscreen();
+        }
+        else
+        {
+            SeekRelativeSeconds(+1);
+            Activate();
+            Focus();
+        }
+        e.Handled = true;
+    }
 
     private void Window_MouseMove(object sender, MouseEventArgs e)
     {
