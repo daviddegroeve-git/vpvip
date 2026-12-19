@@ -16,11 +16,21 @@ public partial class PlaylistControl : UserControl
     public event Action<string>? PlayRequested;
     public event Action? DetachOrDockRequested;
     public event Action? CloseRequested;
+    public event Action<bool>? PinToggled;
+
+    public bool IsPinned { get; private set; }
 
     public PlaylistControl()
     {
         InitializeComponent();
         ItemsListBox.ItemsSource = Items;
+    }
+
+    public void SetPinned(bool pinned)
+    {
+        IsPinned = pinned;
+        PinRotate.Angle = pinned ? 0 : -45;
+        PinIcon.Fill = (System.Windows.Media.Brush)FindResource(pinned ? "AccentBrush" : "TextMuted");
     }
 
     public void SetDetachedState(bool isDetached) =>
@@ -154,6 +164,12 @@ public partial class PlaylistControl : UserControl
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e) => Items.Clear();
+    private void Pin_Click(object sender, RoutedEventArgs e)
+    {
+        SetPinned(!IsPinned);
+        PinToggled?.Invoke(IsPinned);
+    }
+
     private void DetachDock_Click(object sender, RoutedEventArgs e) => DetachOrDockRequested?.Invoke();
     private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
 

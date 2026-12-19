@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _overlayHideTimer;
     private readonly DispatcherTimer _osdTimer;
     private readonly DispatcherTimer _minimalMenuHideTimer;
+    private readonly DispatcherTimer _fullscreenPlaylistHideTimer;
     private readonly DispatcherTimer _resumePromptTimer;
     private readonly string? _initialFile;
 
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     private PlaylistControl? _playlistControl;
     private PlaylistWindow? _playlistWindow;
     private bool _isPlaylistVisible;
+    private bool _isPlaylistPinned;
     private long _subtitleDelayUs;
     private long? _pendingResumePositionMs;
     private int _positionSaveTickCounter;
@@ -82,6 +84,14 @@ public partial class MainWindow : Window
             }
         };
 
+        _fullscreenPlaylistHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _fullscreenPlaylistHideTimer.Tick += (_, _) =>
+        {
+            _fullscreenPlaylistHideTimer.Stop();
+            if (_isFullscreen && !_isPlaylistPinned && !DockedPlaylistHost.IsMouseOver)
+                HideDockedPlaylistUi();
+        };
+
         _resumePromptTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _resumePromptTimer.Tick += (_, _) => DismissResumePrompt();
 
@@ -125,6 +135,14 @@ public partial class MainWindow : Window
         _playlistControl.PlayRequested += path => OpenMedia(path);
         _playlistControl.DetachOrDockRequested += TogglePlaylistDetached;
         _playlistControl.CloseRequested += HidePlaylist;
+        _playlistControl.PinToggled += pinned =>
+        {
+            _isPlaylistPinned = pinned;
+            if (pinned)
+                _fullscreenPlaylistHideTimer.Stop();
+            else if (_isFullscreen && !DockedPlaylistHost.IsMouseOver)
+                _fullscreenPlaylistHideTimer.Start();
+        };
         _playlistControl.SetDetachedState(_settings.PlaylistDetached);
         if (!_settings.PlaylistDetached)
             DockedPlaylistHost.Content = _playlistControl;
@@ -533,6 +551,8 @@ public partial class MainWindow : Window
 
             TopMenuBar.Visibility = Visibility.Collapsed;
             BottomControlBar.Visibility = Visibility.Collapsed;
+            if (!_isPlaylistPinned)
+                HideDockedPlaylistUi();
             RootGrid.Margin = new Thickness(0);
             System.Windows.Shell.WindowChrome.SetWindowChrome(this, null);
             if (WindowState == WindowState.Maximized)
@@ -551,6 +571,7 @@ public partial class MainWindow : Window
         else
         {
             _overlayHideTimer.Stop();
+            _fullscreenPlaylistHideTimer.Stop();
             _overlayWindow?.Hide();
             SetVideoCursorHidden(false);
 
@@ -569,6 +590,8 @@ public partial class MainWindow : Window
             _isFullscreen = false;
             FullscreenMenuItem.IsChecked = false;
             UpdateMaximizedChromeMargin();
+            if (_isPlaylistVisible && !_settings.PlaylistDetached)
+                ShowDockedPlaylistUi();
         }
     }
 
@@ -709,9 +732,33 @@ public partial class MainWindow : Window
             _playlistWindow?.DetachContent();
             _playlistWindow?.Hide();
             DockedPlaylistHost.Content = _playlistControl;
-            PlaylistColumn.Width = new GridLength(300);
-            PlaylistSplitter.Visibility = Visibility.Visible;
-            DockedPlaylistHost.Visibility = Visibility.Visible;
+            if (!_isFullscreen || _isPlaylistPinned)
+                ShowDockedPlaylistUi();
+        }
+    }
+
+    private void ShowDockedPlaylistUi()
+    {
+        PlaylistColumn.Width = new GridLength(300);
+        PlaylistSplitter.Visibility = Visibility.Visible;
+        DockedPlaylistHost.Visibility = Visibility.Visible;
+    }
+
+    private void PlaylistHoverStrip_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (_isFullscreen && _isPlaylistVisible && !_settings.PlaylistDetached)
+        {
+            _fullscreenPlaylistHideTimer.Stop();
+            ShowDockedPlaylistUi();
+        }
+    }
+
+    private void DockedPlaylistHost_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (_isFullscreen && _isPlaylistVisible && !_isPlaylistPinned && !_settings.PlaylistDetached)
+        {
+            _fullscreenPlaylistHideTimer.Stop();
+            _fullscreenPlaylistHideTimer.Start();
         }
     }
 
@@ -780,6 +827,7 @@ public partial class MainWindow : Window
     private void MinimalMode_Click(object sender, RoutedEventArgs e)
     {
         _minimalMenuHideTimer.Stop();
+        _fullscreenPlaylistHideTimer.Stop();
         TopMenuBar.Visibility = MinimalModeMenuItem.IsChecked ? Visibility.Collapsed : Visibility.Visible;
         if (MinimalModeMenuItem.IsChecked)
             SetStatus("Minimal mode: hover top edge or press Alt for menu");
@@ -797,6 +845,7 @@ public partial class MainWindow : Window
         {
             TopMenuBar.Visibility = Visibility.Visible;
             _minimalMenuHideTimer.Stop();
+        _fullscreenPlaylistHideTimer.Stop();
             _minimalMenuHideTimer.Start();
         }
     }
@@ -806,6 +855,7 @@ public partial class MainWindow : Window
         if (MinimalModeMenuItem.IsChecked && !_isFullscreen)
         {
             _minimalMenuHideTimer.Stop();
+        _fullscreenPlaylistHideTimer.Stop();
             _minimalMenuHideTimer.Start();
         }
     }
@@ -1072,12 +1122,14 @@ public partial class MainWindow : Window
             {
                 TopMenuBar.Visibility = Visibility.Visible;
                 _minimalMenuHideTimer.Stop();
+        _fullscreenPlaylistHideTimer.Stop();
                 _minimalMenuHideTimer.Start();
             }
             else
             {
                 TopMenuBar.Visibility = Visibility.Collapsed;
                 _minimalMenuHideTimer.Stop();
+        _fullscreenPlaylistHideTimer.Stop();
                 e.Handled = true;
             }
             return;
@@ -1168,6 +1220,7 @@ public partial class MainWindow : Window
         _overlayHideTimer.Stop();
         _osdTimer.Stop();
         _minimalMenuHideTimer.Stop();
+        _fullscreenPlaylistHideTimer.Stop();
         _overlayWindow?.Close();
         if (_playlistWindow is not null)
         {

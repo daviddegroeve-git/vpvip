@@ -219,6 +219,15 @@
                             Panel.ZIndex="10"
                             MouseEnter="TopMenuHoverZone_MouseEnter"/>
 
+                    <!-- Right Edge Hover Strip to Reveal Playlist in Fullscreen -->
+                    <Border x:Name="PlaylistHoverStrip"
+                            Width="12"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Stretch"
+                            Background="#01000000"
+                            Panel.ZIndex="10"
+                            MouseEnter="PlaylistHoverStrip_MouseEnter"/>
+
                     <!-- Left Edge Rewind Zone -->
                     <Border x:Name="LeftSeekZone"
                             HorizontalAlignment="Left"
@@ -325,7 +334,7 @@
 
             <GridSplitter x:Name="PlaylistSplitter" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           Background="{StaticResource BorderSubtle}" Visibility="Collapsed"/>
-            <ContentPresenter x:Name="DockedPlaylistHost" Grid.Column="2" Visibility="Collapsed"/>
+            <ContentPresenter x:Name="DockedPlaylistHost" Grid.Column="2" Visibility="Collapsed" MouseLeave="DockedPlaylistHost_MouseLeave"/>
         </Grid>
 
         <!-- End-of-Playback Mouse-Friendly Prompt -->
