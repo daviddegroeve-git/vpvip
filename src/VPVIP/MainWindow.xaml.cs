@@ -53,7 +53,10 @@ public partial class MainWindow : Window
         {
             _overlayHideTimer.Stop();
             if (_isFullscreen && _overlayWindow is not null && !_overlayWindow.IsMouseOver)
+            {
                 _overlayWindow.HideAnimated();
+                SetVideoCursorHidden(true);
+            }
         };
 
         _osdTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
@@ -542,6 +545,7 @@ public partial class MainWindow : Window
         {
             _overlayHideTimer.Stop();
             _overlayWindow?.Hide();
+            SetVideoCursorHidden(false);
 
             WindowStyle = _savedWindowStyle;
             ResizeMode = _savedResizeMode;
@@ -892,6 +896,16 @@ public partial class MainWindow : Window
         RightSeekZoneText.Text = $"> {_settings.SeekStepSeconds} secs";
     }
 
+    private void SetVideoCursorHidden(bool hidden)
+    {
+        if (VideoOverlayGrid is not null)
+            VideoOverlayGrid.Cursor = hidden ? Cursors.None : null;
+        if (LeftSeekZone is not null)
+            LeftSeekZone.Cursor = hidden ? Cursors.None : Cursors.Hand;
+        if (RightSeekZone is not null)
+            RightSeekZone.Cursor = hidden ? Cursors.None : Cursors.Hand;
+    }
+
     private void VideoOverlayGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         double rawWidth = e.NewSize.Width * 0.16;
@@ -956,6 +970,7 @@ public partial class MainWindow : Window
         if (_isFullscreen && _overlayWindow is not null)
         {
             PositionOverlay();
+            SetVideoCursorHidden(false);
             if (!_overlayWindow.IsVisible || _overlayWindow.RootBorder.Opacity < 0.99)
                 _overlayWindow.ShowAnimated();
             _overlayHideTimer.Stop();
