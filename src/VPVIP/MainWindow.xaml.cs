@@ -40,6 +40,9 @@ public partial class MainWindow : Window
     private bool _isPlaylistPinned;
     private long _subtitleDelayUs;
     private long? _pendingResumePositionMs;
+    private string? _pendingResumeFilePath;
+    private string? _pendingResumeFolderPath;
+    private long? _pendingSeekAfterLoadMs;
     private int _positionSaveTickCounter;
 
     public MainWindow(string? initialFile = null)
@@ -114,7 +117,15 @@ public partial class MainWindow : Window
         VideoView.MediaPlayer = _mediaPlayer;
 
         _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(OnPlaybackEnded);
-        _mediaPlayer.Playing += (_, _) => Dispatcher.BeginInvoke(RefreshTrackMenus);
+        _mediaPlayer.Playing += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            if (_pendingSeekAfterLoadMs.HasValue && _mediaPlayer is not null)
+            {
+                _mediaPlayer.Time = _pendingSeekAfterLoadMs.Value;
+                _pendingSeekAfterLoadMs = null;
+            }
+            RefreshTrackMenus();
+        });
 
         _settings = await _settingsService.LoadAsync();
         ApplySettingsToUi();
@@ -191,6 +202,9 @@ public partial class MainWindow : Window
         _uiTimer.Start();
 
         UpdateRecentFiles(filePath);
+        var folder = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrWhiteSpace(folder))
+            PlaybackPositionService.RecordFolderFile(_settings, folder, filePath);
         _playlistControl?.HighlightPlayingFile(filePath);
         UpdateAdjacentButtons();
         SetStatus($"Playing: {Path.GetFileName(filePath)}");
@@ -198,12 +212,19 @@ public partial class MainWindow : Window
 
         if (PlaybackPositionService.ShouldPromptResume(_settings, filePath, out var savedPosMs))
         {
-            _pendingResumePositionMs = savedPosMs;
-            ResumePromptText.Text = $"Resume from {FormatTime(savedPosMs)}?";
-            ResumePromptBanner.Visibility = Visibility.Visible;
-            _resumePromptTimer.Stop();
-            _resumePromptTimer.Start();
+            ShowResumePrompt(filePath, null, savedPosMs, $"Resume from {FormatTime(savedPosMs)}?");
         }
+    }
+
+    private void ShowResumePrompt(string filePath, string? folderPath, long posMs, string promptText)
+    {
+        _pendingResumeFilePath = filePath;
+        _pendingResumeFolderPath = folderPath;
+        _pendingResumePositionMs = posMs;
+        ResumePromptText.Text = promptText;
+        ResumePromptBanner.Visibility = Visibility.Visible;
+        _resumePromptTimer.Stop();
+        _resumePromptTimer.Start();
     }
 
     partial void OnMediaOpenedForSubtitles(string filePath);
@@ -424,22 +445,40 @@ public partial class MainWindow : Window
             return;
 
         long targetMs = 0;
+        var targetFile = _pendingResumeFilePath;
         if (_pendingResumePositionMs.HasValue)
             targetMs = _pendingResumePositionMs.Value;
         else if (PlaybackPositionService.ShouldPromptResume(_settings, _currentFilePath, out var saved))
             targetMs = saved;
+
+        DismissResumePrompt();
+
+        if (!string.IsNullOrWhiteSpace(targetFile) &&
+            !string.Equals(targetFile, _currentFilePath, StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(targetFile))
+        {
+            _pendingSeekAfterLoadMs = targetMs > 0 ? targetMs : null;
+            OpenMedia(targetFile);
+            SetStatus($"Resumed {Path.GetFileName(targetFile)} at {FormatTime(targetMs)}");
+            return;
+        }
 
         if (targetMs > 0)
         {
             _mediaPlayer.Time = targetMs;
             SetStatus($"Resumed at {FormatTime(targetMs)}");
         }
-        DismissResumePrompt();
     }
 
     private void ExecuteNeverResumeThisFile()
     {
-        if (_currentFilePath is not null)
+        if (!string.IsNullOrWhiteSpace(_pendingResumeFolderPath))
+        {
+            PlaybackPositionService.MarkNeverForFolder(_settings, _pendingResumeFolderPath);
+            _ = _settingsService.SaveAsync(_settings);
+            SetStatus("Won't ask to resume this folder again.");
+        }
+        else if (_currentFilePath is not null)
         {
             PlaybackPositionService.MarkNeverForFile(_settings, _currentFilePath);
             _ = _settingsService.SaveAsync(_settings);
@@ -461,6 +500,8 @@ public partial class MainWindow : Window
     {
         _resumePromptTimer.Stop();
         _pendingResumePositionMs = null;
+        _pendingResumeFilePath = null;
+        _pendingResumeFolderPath = null;
         if (ResumePromptBanner is not null)
             ResumePromptBanner.Visibility = Visibility.Collapsed;
     }
@@ -799,6 +840,9 @@ public partial class MainWindow : Window
 
         if (videos.Count > 0)
         {
+            bool shouldPromptFolder = PlaybackPositionService.ShouldPromptFolderResume(
+                _settings, dlg.FolderName, videos, out var resumeFile, out var savedPosMs);
+
             if (_playlistControl is not null)
             {
                 _playlistControl.Items.Clear();
@@ -808,6 +852,15 @@ public partial class MainWindow : Window
                 ShowPlaylist();
             }
             OpenMedia(videos[0]);
+
+            if (shouldPromptFolder && resumeFile is not null)
+            {
+                ShowResumePrompt(
+                    resumeFile,
+                    dlg.FolderName,
+                    savedPosMs,
+                    $"Resume {Path.GetFileName(resumeFile)} at {FormatTime(savedPosMs)}?");
+            }
         }
         else
         {

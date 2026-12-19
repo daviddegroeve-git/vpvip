@@ -57,4 +57,34 @@ public class PlaybackPositionServiceTests
         Assert.False(settings.RememberLastPosition);
         Assert.False(PlaybackPositionService.ShouldPromptResume(settings, file, out _));
     }
+
+    [Fact]
+    public void ShouldPromptFolderResume_ReturnsLastPlayedFileAndPosition_InFolder()
+    {
+        var settings = new AppSettings();
+        var folder = @"C:\Shows\Ballers";
+        var ep1 = @"C:\Shows\Ballers\ep01.mkv";
+        var ep3 = @"C:\Shows\Ballers\ep03.mkv";
+
+        PlaybackPositionService.RecordFolderFile(settings, folder, ep3);
+        PlaybackPositionService.RecordPosition(settings, ep3, 300_000, 1_800_000);
+
+        Assert.True(PlaybackPositionService.ShouldPromptFolderResume(settings, folder, [ep1, ep3], out var resumeFile, out var posMs));
+        Assert.Equal(ep3, resumeFile);
+        Assert.Equal(300_000, posMs);
+    }
+
+    [Fact]
+    public void MarkNeverForFolder_PreventsFutureFolderPrompts()
+    {
+        var settings = new AppSettings();
+        var folder = @"C:\Shows\Ballers";
+        var ep3 = @"C:\Shows\Ballers\ep03.mkv";
+
+        PlaybackPositionService.RecordFolderFile(settings, folder, ep3);
+        PlaybackPositionService.RecordPosition(settings, ep3, 300_000, 1_800_000);
+        PlaybackPositionService.MarkNeverForFolder(settings, folder);
+
+        Assert.False(PlaybackPositionService.ShouldPromptFolderResume(settings, folder, [ep3], out _, out _));
+    }
 }

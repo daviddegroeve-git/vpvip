@@ -70,4 +70,59 @@ public static class PlaybackPositionService
     }
 
     public static void DisableResumePrompts(AppSettings settings) => settings.RememberLastPosition = false;
+
+    public static void RecordFolderFile(AppSettings settings, string folderPath, string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath) || string.IsNullOrWhiteSpace(filePath))
+            return;
+
+        var existingKey = settings.LastFolderFiles.Keys
+            .FirstOrDefault(k => string.Equals(k, folderPath, StringComparison.OrdinalIgnoreCase));
+        if (existingKey is not null)
+            settings.LastFolderFiles.Remove(existingKey);
+
+        settings.LastFolderFiles[folderPath] = filePath;
+    }
+
+    public static bool ShouldPromptFolderResume(
+        AppSettings settings,
+        string folderPath,
+        IReadOnlyList<string> folderVideos,
+        out string? resumeFilePath,
+        out long positionMs)
+    {
+        resumeFilePath = null;
+        positionMs = 0;
+
+        if (!settings.RememberLastPosition || string.IsNullOrWhiteSpace(folderPath) || folderVideos.Count == 0)
+            return false;
+
+        if (settings.NeverAskResumeFolders.Any(f => string.Equals(f, folderPath, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        var savedFile = settings.LastFolderFiles
+            .FirstOrDefault(kvp => string.Equals(kvp.Key, folderPath, StringComparison.OrdinalIgnoreCase))
+            .Value;
+
+        if (string.IsNullOrWhiteSpace(savedFile) ||
+            !folderVideos.Any(v => string.Equals(v, savedFile, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        if (!ShouldPromptResume(settings, savedFile, out positionMs))
+            return false;
+
+        resumeFilePath = savedFile;
+        return true;
+    }
+
+    public static void MarkNeverForFolder(AppSettings settings, string folderPath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath))
+            return;
+
+        if (!settings.NeverAskResumeFolders.Any(f => string.Equals(f, folderPath, StringComparison.OrdinalIgnoreCase)))
+            settings.NeverAskResumeFolders.Add(folderPath);
+    }
 }

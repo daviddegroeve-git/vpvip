@@ -45,6 +45,8 @@ public sealed class SettingsService
             settings.Shortcuts ??= [];
             settings.LastPositions ??= [];
             settings.NeverAskResumeFiles ??= [];
+            settings.LastFolderFiles ??= [];
+            settings.NeverAskResumeFolders ??= [];
             if (settings.SeekStepSeconds <= 0)
                 settings.SeekStepSeconds = 10;
             return settings;
@@ -70,7 +72,9 @@ public sealed class SettingsService
             RecentFiles = settings.RecentFiles is null ? [] : [.. settings.RecentFiles],
             Shortcuts = settings.Shortcuts is null ? [] : new Dictionary<string, string>(settings.Shortcuts),
             LastPositions = settings.LastPositions is null ? [] : new Dictionary<string, long>(settings.LastPositions),
-            NeverAskResumeFiles = settings.NeverAskResumeFiles is null ? [] : [.. settings.NeverAskResumeFiles]
+            NeverAskResumeFiles = settings.NeverAskResumeFiles is null ? [] : [.. settings.NeverAskResumeFiles],
+            LastFolderFiles = settings.LastFolderFiles is null ? [] : new Dictionary<string, string>(settings.LastFolderFiles),
+            NeverAskResumeFolders = settings.NeverAskResumeFolders is null ? [] : [.. settings.NeverAskResumeFolders]
         };
 
         await _saveLock.WaitAsync(ct).ConfigureAwait(false);

@@ -14,4 +14,6 @@ public sealed class AppSettings
     public Dictionary<string, string> Shortcuts { get; set; } = [];
     public Dictionary<string, long> LastPositions { get; set; } = [];
     public List<string> NeverAskResumeFiles { get; set; } = [];
+    public Dictionary<string, string> LastFolderFiles { get; set; } = [];
+    public List<string> NeverAskResumeFolders { get; set; } = [];
 }

@@ -38,7 +38,9 @@ public partial class SettingsWindow : Window
             RecentFiles = [.. current.RecentFiles],
             Shortcuts = new Dictionary<string, string>(_workingShortcuts),
             LastPositions = current.LastPositions is null ? [] : new Dictionary<string, long>(current.LastPositions),
-            NeverAskResumeFiles = current.NeverAskResumeFiles is null ? [] : [.. current.NeverAskResumeFiles]
+            NeverAskResumeFiles = current.NeverAskResumeFiles is null ? [] : [.. current.NeverAskResumeFiles],
+            LastFolderFiles = current.LastFolderFiles is null ? [] : new Dictionary<string, string>(current.LastFolderFiles),
+            NeverAskResumeFolders = current.NeverAskResumeFolders is null ? [] : [.. current.NeverAskResumeFolders]
         };
 
         LanguageBox.Text = UpdatedSettings.PreferredSubtitleLanguage;
@@ -176,6 +178,8 @@ public partial class SettingsWindow : Window
     {
         UpdatedSettings.LastPositions.Clear();
         UpdatedSettings.NeverAskResumeFiles.Clear();
+        UpdatedSettings.LastFolderFiles.Clear();
+        UpdatedSettings.NeverAskResumeFolders.Clear();
         ClearPositionsBtn.Content = "Cleared!";
         ClearPositionsBtn.IsEnabled = false;
     }
