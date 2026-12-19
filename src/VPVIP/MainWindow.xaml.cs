@@ -50,7 +50,7 @@ public partial class MainWindow : Window
         {
             _overlayHideTimer.Stop();
             if (_isFullscreen && _overlayWindow is not null && !_overlayWindow.IsMouseOver)
-                _overlayWindow.Hide();
+                _overlayWindow.HideAnimated();
         };
 
         _osdTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
@@ -501,7 +501,7 @@ public partial class MainWindow : Window
 
             _overlayWindow ??= new FullscreenOverlayWindow(this) { Owner = this };
             PositionOverlay();
-            _overlayWindow.Show();
+            _overlayWindow.ShowAnimated();
             _overlayHideTimer.Start();
         }
         else
@@ -750,8 +750,8 @@ public partial class MainWindow : Window
         if (_isFullscreen && _overlayWindow is not null)
         {
             PositionOverlay();
-            if (!_overlayWindow.IsVisible)
-                _overlayWindow.Show();
+            if (!_overlayWindow.IsVisible || _overlayWindow.RootBorder.Opacity < 0.99)
+                _overlayWindow.ShowAnimated();
             _overlayHideTimer.Stop();
             _overlayHideTimer.Start();
         }

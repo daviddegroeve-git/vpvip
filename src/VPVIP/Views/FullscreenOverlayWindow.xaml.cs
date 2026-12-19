@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 
 namespace VPVIP.Views;
 
@@ -8,6 +9,7 @@ public partial class FullscreenOverlayWindow : Window
 {
     private readonly MainWindow _host;
     private bool _suppressEvents;
+    private int _animVersion;
 
     public bool IsUserDraggingSeek { get; private set; }
 
@@ -15,6 +17,43 @@ public partial class FullscreenOverlayWindow : Window
     {
         InitializeComponent();
         _host = host;
+    }
+
+    public void ShowAnimated()
+    {
+        _animVersion++;
+        if (!IsVisible)
+        {
+            RootBorder.Opacity = 0;
+            RootTranslate.Y = 24;
+            Show();
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        var duration = TimeSpan.FromMilliseconds(180);
+
+        RootBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(1, duration) { EasingFunction = ease });
+        RootTranslate.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new DoubleAnimation(0, duration) { EasingFunction = ease });
+    }
+
+    public void HideAnimated()
+    {
+        if (!IsVisible)
+            return;
+
+        int version = ++_animVersion;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        var duration = TimeSpan.FromMilliseconds(160);
+
+        var fade = new DoubleAnimation(0, duration) { EasingFunction = ease };
+        fade.Completed += (_, _) =>
+        {
+            if (_animVersion == version)
+                Hide();
+        };
+
+        RootBorder.BeginAnimation(OpacityProperty, fade);
+        RootTranslate.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new DoubleAnimation(20, duration) { EasingFunction = ease });
     }
 
     public void UpdateState(string elapsed, string total, double seekRatio, bool isPlaying, int volume, bool isMuted, string status)

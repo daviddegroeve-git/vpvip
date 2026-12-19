@@ -9,12 +9,17 @@
         PreviewKeyDown="Overlay_PreviewKeyDown"
         MouseWheel="Overlay_MouseWheel"
         Height="92">
-    <Border Background="#E618181B"
+    <Border x:Name="RootBorder"
+            Background="#E618181B"
             BorderBrush="#323238"
             BorderThickness="1"
             CornerRadius="10"
             Margin="40,0,40,16"
-            Padding="14,8">
+            Padding="14,8"
+            Opacity="0">
+        <Border.RenderTransform>
+            <TranslateTransform x:Name="RootTranslate" Y="24"/>
+        </Border.RenderTransform>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
