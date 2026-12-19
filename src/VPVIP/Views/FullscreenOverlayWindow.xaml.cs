@@ -53,4 +53,10 @@ public partial class FullscreenOverlayWindow : Window
         if (sender is Slider s && s.Maximum > 0)
             _host.SeekToRatio(s.Value / s.Maximum);
     }
+
+    private void SeekSlider_LostMouseCapture(object sender, MouseEventArgs e) => IsUserDraggingSeek = false;
+
+    private void Overlay_PreviewKeyDown(object sender, KeyEventArgs e) => _host.HandleShortcutKey(e);
+
+    private void Overlay_MouseWheel(object sender, MouseWheelEventArgs e) => _host.AdjustVolumeByWheel(e.Delta);
 }

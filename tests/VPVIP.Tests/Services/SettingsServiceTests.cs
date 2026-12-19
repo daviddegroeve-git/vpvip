@@ -77,4 +77,44 @@ public class SettingsServiceTests
             if (File.Exists(path)) File.Delete(path);
         }
     }
+
+    [Fact]
+    public async Task LoadAsync_CoalescesNullRecentFiles_ToEmptyList()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vpvip_nulls_{Guid.NewGuid()}.json");
+        try
+        {
+            await File.WriteAllTextAsync(path, """{"PreferredSubtitleLanguage": null, "RecentFiles": null}""");
+            var svc = new SettingsService(path);
+
+            var settings = await svc.LoadAsync();
+
+            Assert.NotNull(settings.RecentFiles);
+            Assert.Empty(settings.RecentFiles);
+            Assert.Equal("en", settings.PreferredSubtitleLanguage);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task SaveAsync_ConcurrentCalls_DoNotCorruptOrThrow()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vpvip_concurrent_{Guid.NewGuid()}.json");
+        try
+        {
+            var svc = new SettingsService(path);
+            var tasks = Enumerable.Range(0, 20).Select(i => svc.SaveAsync(new AppSettings { Volume = i }));
+            await Task.WhenAll(tasks);
+
+            var loaded = await svc.LoadAsync();
+            Assert.InRange(loaded.Volume, 0, 19);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
 }

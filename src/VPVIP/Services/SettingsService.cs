@@ -13,6 +13,7 @@ public sealed class SettingsService
     };
 
     private readonly string _settingsFilePath;
+    private readonly SemaphoreSlim _saveLock = new(1, 1);
 
     public SettingsService(string? settingsFilePath = null)
     {
@@ -33,7 +34,17 @@ public sealed class SettingsService
         {
             await using var stream = File.OpenRead(_settingsFilePath);
             var settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, ct);
-            return settings ?? new AppSettings();
+            if (settings is null)
+                return new AppSettings();
+
+            settings.PreferredSubtitleLanguage = string.IsNullOrWhiteSpace(settings.PreferredSubtitleLanguage)
+                ? "en"
+                : settings.PreferredSubtitleLanguage;
+            settings.OpenSubtitlesApiKey ??= string.Empty;
+            settings.RecentFiles ??= [];
+            if (settings.SeekStepSeconds <= 0)
+                settings.SeekStepSeconds = 10;
+            return settings;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -43,11 +54,39 @@ public sealed class SettingsService
 
     public async Task SaveAsync(AppSettings settings, CancellationToken ct = default)
     {
-        var directory = Path.GetDirectoryName(_settingsFilePath);
-        if (!string.IsNullOrWhiteSpace(directory))
-            Directory.CreateDirectory(directory);
+        var snapshot = new AppSettings
+        {
+            PreferredSubtitleLanguage = settings.PreferredSubtitleLanguage ?? "en",
+            OpenSubtitlesApiKey = settings.OpenSubtitlesApiKey ?? string.Empty,
+            AutoFetchSubtitles = settings.AutoFetchSubtitles,
+            SeekStepSeconds = settings.SeekStepSeconds,
+            Volume = settings.Volume,
+            IsMuted = settings.IsMuted,
+            RecentFiles = settings.RecentFiles is null ? [] : [.. settings.RecentFiles]
+        };
 
-        await using var stream = File.Create(_settingsFilePath);
-        await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, ct);
+        await _saveLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var directory = Path.GetDirectoryName(_settingsFilePath);
+            if (!string.IsNullOrWhiteSpace(directory))
+                Directory.CreateDirectory(directory);
+
+            var tempPath = $"{_settingsFilePath}.{Guid.NewGuid():N}.tmp";
+            await using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer.SerializeAsync(stream, snapshot, JsonOptions, ct).ConfigureAwait(false);
+            }
+
+            File.Move(tempPath, _settingsFilePath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Non-fatal: avoid unobserved task crashes on transient disk locks.
+        }
+        finally
+        {
+            _saveLock.Release();
+        }
     }
 }

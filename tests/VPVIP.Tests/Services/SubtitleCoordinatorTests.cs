@@ -116,4 +116,20 @@ public class SubtitleCoordinatorTests : IDisposable
 
         Assert.Equal(SubtitleResolutionSource.Cancelled, result.Source);
     }
+
+    [Fact]
+    public async Task ResolveSubtitleAsync_MapsUnauthorizedToError()
+    {
+        var videoPath = Path.Combine(_tempDir, "Some.Movie.2024.mkv");
+        await File.WriteAllBytesAsync(videoPath, new byte[1024]);
+
+        var handler = new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)));
+        using var http = new HttpClient(handler);
+        var coordinator = new SubtitleCoordinator(new LocalSubtitleFinder(), new OpenSubtitlesClient(http));
+        var settings = new AppSettings { PreferredSubtitleLanguage = "en", OpenSubtitlesApiKey = "bad", AutoFetchSubtitles = true };
+
+        var result = await coordinator.ResolveSubtitleAsync(videoPath, settings);
+
+        Assert.Equal(SubtitleResolutionSource.Error, result.Source);
+    }
 }

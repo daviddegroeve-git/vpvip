@@ -1,4 +1,4 @@
-﻿<Window x:Class="VPVIP.MainWindow"
+<Window x:Class="VPVIP.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
@@ -47,7 +47,7 @@
                     <MenuItem Header="Default" Click="AspectRatio_Click" Tag=""/>
                     <MenuItem Header="16:9" Click="AspectRatio_Click" Tag="16:9"/>
                     <MenuItem Header="4:3" Click="AspectRatio_Click" Tag="4:3"/>
-                    <MenuItem Header="16:10" Click="AspectRatio_Click" Tag="16:10"/>
+                    <MenuItem Header="Fill" Click="AspectRatio_Click" Tag="FILL"/>
                 </MenuItem>
             </MenuItem>
 
@@ -97,19 +97,38 @@
         </Menu>
 
         <!-- Video Surface -->
-        <Grid Grid.Row="1" Background="Black"
-              MouseWheel="VideoSurface_MouseWheel"
-              MouseLeftButtonDown="VideoSurface_MouseLeftButtonDown">
-            <vlc:VideoView x:Name="VideoView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Grid Grid.Row="1" Background="Black">
+            <vlc:VideoView x:Name="VideoView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Grid Background="Transparent"
+                      AllowDrop="True"
+                      Drop="Window_Drop"
+                      DragOver="Window_DragOver"
+                      MouseWheel="VideoSurface_MouseWheel"
+                      MouseLeftButtonDown="VideoSurface_MouseLeftButtonDown"
+                      MouseMove="Window_MouseMove">
+                    <!-- Brief Non-Blocking OSD Overlay -->
+                    <Border x:Name="OsdBanner"
+                            Background="#CC18181B"
+                            CornerRadius="8"
+                            Padding="14,8"
+                            Margin="20"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Visibility="Collapsed"
+                            IsHitTestVisible="False">
+                        <TextBlock x:Name="OsdText" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold"/>
+                    </Border>
 
-            <!-- Empty State Prompt -->
-            <Border x:Name="EmptyStatePanel" Background="#CC121212" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="10">
-                <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="VPVIP Video Player" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                    <TextBlock Text="Drop a video file here or click Open File to start watching" FontSize="13" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,16"/>
-                    <Button Content="Open Video File..." Style="{StaticResource PrimaryTransportButtonStyle}" Click="OpenFile_Click" HorizontalAlignment="Center"/>
-                </StackPanel>
-            </Border>
+                    <!-- Empty State Prompt -->
+                    <Border x:Name="EmptyStatePanel" Background="#CC121212" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="10">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="VPVIP Video Player" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock Text="Drop a video file here or click Open File to start watching" FontSize="13" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+                            <Button Content="Open Video File..." Style="{StaticResource PrimaryTransportButtonStyle}" Click="OpenFile_Click" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </vlc:VideoView>
         </Grid>
 
         <!-- End-of-Playback Mouse-Friendly Prompt -->
@@ -145,8 +164,10 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="ElapsedTimeText" Grid.Column="0" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <Slider x:Name="SeekSlider" Grid.Column="1" Minimum="0" Maximum="1000" VerticalAlignment="Center"
+                            IsMoveToPointEnabled="True"
                             PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
-                            PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"/>
+                            PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"
+                            LostMouseCapture="SeekSlider_LostMouseCapture"/>
                     <TextBlock x:Name="TotalTimeText" Grid.Column="2" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </Grid>
 

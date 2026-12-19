@@ -107,14 +107,17 @@ public sealed class OpenSubtitlesClient
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: timeoutCts.Token).ConfigureAwait(false);
-            if (!doc.RootElement.TryGetProperty("link", out var linkProp))
+            if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                !doc.RootElement.TryGetProperty("link", out var linkProp) ||
+                linkProp.ValueKind != JsonValueKind.String)
                 return null;
 
             var downloadLink = linkProp.GetString();
-            if (string.IsNullOrWhiteSpace(downloadLink))
+            if (!Uri.TryCreate(downloadLink, UriKind.Absolute, out var downloadUri) ||
+                (downloadUri.Scheme != Uri.UriSchemeHttp && downloadUri.Scheme != Uri.UriSchemeHttps))
                 return null;
 
-            using var dlReq = new HttpRequestMessage(HttpMethod.Get, downloadLink);
+            using var dlReq = new HttpRequestMessage(HttpMethod.Get, downloadUri);
             dlReq.Headers.UserAgent.ParseAdd("VPVIP/1.0");
             using var dlResp = await _httpClient.SendAsync(dlReq, timeoutCts.Token).ConfigureAwait(false);
             if (!dlResp.IsSuccessStatusCode)
@@ -122,7 +125,7 @@ public sealed class OpenSubtitlesClient
 
             return await dlResp.Content.ReadAsStringAsync(timeoutCts.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or JsonException)
+        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or JsonException or UriFormatException)
         {
             return null;
         }
@@ -138,16 +141,20 @@ public sealed class OpenSubtitlesClient
     private static List<SubtitleCandidate> ParseCandidates(JsonElement root)
     {
         var results = new List<SubtitleCandidate>();
-        if (!root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("data", out var data) ||
+            data.ValueKind != JsonValueKind.Array)
             return results;
 
         foreach (var item in data.EnumerateArray())
         {
-            if (!item.TryGetProperty("attributes", out var attrs))
+            if (item.ValueKind != JsonValueKind.Object ||
+                !item.TryGetProperty("attributes", out var attrs) ||
+                attrs.ValueKind != JsonValueKind.Object)
                 continue;
 
-            var lang = attrs.TryGetProperty("language", out var l) ? l.GetString() ?? "" : "";
-            var downloads = attrs.TryGetProperty("download_count", out var d) && d.TryGetDouble(out var dc) ? dc : 0;
+            var lang = attrs.TryGetProperty("language", out var l) && l.ValueKind == JsonValueKind.String ? l.GetString() ?? "" : "";
+            var downloads = attrs.TryGetProperty("download_count", out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetDouble(out var dc) ? dc : 0;
             var hashMatch = attrs.TryGetProperty("moviehash_match", out var h) && h.ValueKind == JsonValueKind.True;
 
             if (!attrs.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array)
@@ -155,9 +162,14 @@ public sealed class OpenSubtitlesClient
 
             foreach (var file in files.EnumerateArray())
             {
-                if (!file.TryGetProperty("file_id", out var fidProp) || !fidProp.TryGetInt32(out var fileId))
+                if (file.ValueKind != JsonValueKind.Object ||
+                    !file.TryGetProperty("file_id", out var fidProp) ||
+                    fidProp.ValueKind != JsonValueKind.Number ||
+                    !fidProp.TryGetInt32(out var fileId))
                     continue;
-                var fileName = file.TryGetProperty("file_name", out var fnProp) ? fnProp.GetString() ?? $"sub_{fileId}.srt" : $"sub_{fileId}.srt";
+                var fileName = file.TryGetProperty("file_name", out var fnProp) && fnProp.ValueKind == JsonValueKind.String
+                    ? fnProp.GetString() ?? $"sub_{fileId}.srt"
+                    : $"sub_{fileId}.srt";
                 results.Add(new SubtitleCandidate(fileId, fileName, lang, downloads, hashMatch));
                 break;
             }

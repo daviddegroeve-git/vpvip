@@ -6,10 +6,10 @@ namespace VPVIP.Services;
 
 public static partial class MediaFilenameParser
 {
-    [GeneratedRegex(@"(?:^|[\s._\-\(\[])(?<s>\d{1,2})x(?<e>\d{1,2})(?:$|[\s._\-\)\]])|S(?<s>\d{1,2})\s*E(?<e>\d{1,2})", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:^|[\s._\-\(\[])(?<s>\d{1,2})x(?<e>\d{1,3})(?=$|[\s._\-\)\]])|(?:^|[\s._\-\(\[])S(?<s>\d{1,2})\.?E(?<e>\d{1,3})(?=$|[\s._\-\)\]])", RegexOptions.IgnoreCase | RegexOptions.ECMAScript)]
     private static partial Regex EpisodeRegex();
 
-    [GeneratedRegex(@"(?:^|[\s._\-\(\[])(?<year>(?:19|20)\d{2})(?:$|[\s._\-\)\]])")]
+    [GeneratedRegex(@"(?:^|[\s._\-\(\[])(?<year>(?:19|20)\d{2})(?=$|[\s._\-\)\]])", RegexOptions.ECMAScript)]
     private static partial Regex YearRegex();
 
     [GeneratedRegex(@"\[[^\]]*\]|\([^\)]*\)")]
@@ -29,21 +29,30 @@ public static partial class MediaFilenameParser
         {
             var season = int.Parse(episodeMatch.Groups["s"].Value);
             var episode = int.Parse(episodeMatch.Groups["e"].Value);
-            var rawTitle = name[..episodeMatch.Index];
-            var title = CleanTitle(rawTitle);
-            return new ParsedMediaInfo(title, null, season, episode, true);
+            var prefix = name[..episodeMatch.Index];
+            var (title, year) = ExtractTitleAndYear(prefix);
+            return new ParsedMediaInfo(title, year, season, episode, true);
         }
 
-        var yearMatch = YearRegex().Match(name);
-        if (yearMatch.Success)
+        var (movieTitle, movieYear) = ExtractTitleAndYear(name);
+        return new ParsedMediaInfo(movieTitle, movieYear, null, null, false);
+    }
+
+    private static (string Title, int? Year) ExtractTitleAndYear(string input)
+    {
+        var matches = YearRegex().Matches(input);
+        for (int i = matches.Count - 1; i >= 0; i--)
         {
-            var year = int.Parse(yearMatch.Groups["year"].Value);
-            var rawTitle = name[..yearMatch.Index];
-            var title = CleanTitle(rawTitle);
-            return new ParsedMediaInfo(title, year, null, null, false);
+            var match = matches[i];
+            var candidateTitle = CleanTitle(input[..match.Index]);
+            if (!string.IsNullOrWhiteSpace(candidateTitle))
+            {
+                var year = int.Parse(match.Groups["year"].Value);
+                return (candidateTitle, year);
+            }
         }
 
-        return new ParsedMediaInfo(CleanTitle(name), null, null, null, false);
+        return (CleanTitle(input), null);
     }
 
     private static string CleanTitle(string raw)

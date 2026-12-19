@@ -18,13 +18,24 @@ public sealed class LocalSubtitleFinder
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
             return null;
 
-        var subtitleFiles = Directory.EnumerateFiles(directory)
-            .Where(f => SupportedSubtitleExtensions.Contains(Path.GetExtension(f)))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        List<string> subtitleFiles;
+        try
+        {
+            subtitleFiles = Directory.EnumerateFiles(directory)
+                .Where(f => SupportedSubtitleExtensions.Contains(Path.GetExtension(f)))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            subtitleFiles = [];
+        }
 
         if (subtitleFiles.Count == 0)
-            return null;
+        {
+            var cached = SubtitleCoordinator.GetTempCachePath(videoFilePath, preferredLanguage);
+            return File.Exists(cached) ? cached : null;
+        }
 
         var videoStem = Path.GetFileNameWithoutExtension(videoFilePath);
 

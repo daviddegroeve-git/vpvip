@@ -1,4 +1,6 @@
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using VPVIP.Models;
 
 namespace VPVIP.Services;
@@ -45,7 +47,7 @@ public sealed class SubtitleCoordinator
         {
             return new SubtitleResolutionResult(SubtitleResolutionSource.Cancelled, null, "Cancelled.");
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
         {
             // Small or inaccessible file for hashing; fall back to filename query search.
         }
@@ -64,8 +66,11 @@ public sealed class SubtitleCoordinator
         if (searchOutcome.Status == SubtitleSearchStatus.ApiKeyMissing)
             return new SubtitleResolutionResult(SubtitleResolutionSource.ApiKeyMissing, null, searchOutcome.ErrorMessage ?? "API key missing.");
 
-        if (searchOutcome.Status != SubtitleSearchStatus.Success || searchOutcome.Results.Count == 0)
+        if (searchOutcome.Status == SubtitleSearchStatus.NoResults)
             return new SubtitleResolutionResult(SubtitleResolutionSource.None, null, searchOutcome.ErrorMessage ?? "No subtitles found.");
+
+        if (searchOutcome.Status != SubtitleSearchStatus.Success || searchOutcome.Results.Count == 0)
+            return new SubtitleResolutionResult(SubtitleResolutionSource.Error, null, searchOutcome.ErrorMessage ?? "Subtitle search failed.");
 
         var best = searchOutcome.Results
             .OrderByDescending(r => r.IsHashMatch)
@@ -80,8 +85,25 @@ public sealed class SubtitleCoordinator
         if (string.IsNullOrEmpty(srtContent))
             return new SubtitleResolutionResult(SubtitleResolutionSource.Error, null, "Failed to download subtitle.");
 
-        var savedPath = await SaveSubtitleFileAsync(videoPath, settings.PreferredSubtitleLanguage, srtContent, ct).ConfigureAwait(false);
-        return new SubtitleResolutionResult(SubtitleResolutionSource.OnlineApi, savedPath, $"Subtitles loaded: {Path.GetFileName(savedPath)}");
+        try
+        {
+            var savedPath = await SaveSubtitleFileAsync(videoPath, settings.PreferredSubtitleLanguage, srtContent, ct).ConfigureAwait(false);
+            return new SubtitleResolutionResult(SubtitleResolutionSource.OnlineApi, savedPath, $"Subtitles loaded: {Path.GetFileName(savedPath)}");
+        }
+        catch (OperationCanceledException)
+        {
+            return new SubtitleResolutionResult(SubtitleResolutionSource.Cancelled, null, "Cancelled.");
+        }
+    }
+
+    public static string GetTempCachePath(string videoPath, string language)
+    {
+        var langTag = SanitizeFileSegment(string.IsNullOrWhiteSpace(language) ? "sub" : language.Trim().ToLowerInvariant());
+        var videoStem = Path.GetFileNameWithoutExtension(videoPath);
+        var dirHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(videoPath))))[..8].ToLowerInvariant();
+        var tempDir = Path.Combine(Path.GetTempPath(), "VPVIP");
+        Directory.CreateDirectory(tempDir);
+        return Path.Combine(tempDir, $"{videoStem}.{dirHash}.{langTag}.srt");
     }
 
     public static async Task<string> SaveSubtitleFileAsync(
@@ -90,7 +112,7 @@ public sealed class SubtitleCoordinator
         string content,
         CancellationToken ct = default)
     {
-        var langTag = string.IsNullOrWhiteSpace(language) ? "sub" : language.Trim().ToLowerInvariant();
+        var langTag = SanitizeFileSegment(string.IsNullOrWhiteSpace(language) ? "sub" : language.Trim().ToLowerInvariant());
         var videoDir = Path.GetDirectoryName(videoPath);
         var videoStem = Path.GetFileNameWithoutExtension(videoPath);
         var fileName = $"{videoStem}.{langTag}.srt";
@@ -109,10 +131,15 @@ public sealed class SubtitleCoordinator
             }
         }
 
-        var tempDir = Path.Combine(Path.GetTempPath(), "VPVIP");
-        Directory.CreateDirectory(tempDir);
-        var fallbackPath = Path.Combine(tempDir, fileName);
+        var fallbackPath = GetTempCachePath(videoPath, langTag);
         await File.WriteAllTextAsync(fallbackPath, content, ct).ConfigureAwait(false);
         return fallbackPath;
+    }
+
+    private static string SanitizeFileSegment(string value)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(value.Select(c => invalid.Contains(c) ? '_' : c).ToArray());
+        return string.IsNullOrWhiteSpace(cleaned) ? "sub" : cleaned;
     }
 }

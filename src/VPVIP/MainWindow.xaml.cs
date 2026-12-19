@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly FolderNavigationService _folderNav = new();
     private readonly DispatcherTimer _uiTimer;
     private readonly DispatcherTimer _overlayHideTimer;
+    private readonly DispatcherTimer _osdTimer;
     private readonly string? _initialFile;
 
     private LibVLC? _libVlc;
@@ -46,6 +47,13 @@ public partial class MainWindow : Window
             _overlayHideTimer.Stop();
             if (_isFullscreen && _overlayWindow is not null && !_overlayWindow.IsMouseOver)
                 _overlayWindow.Hide();
+        };
+
+        _osdTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        _osdTimer.Tick += (_, _) =>
+        {
+            _osdTimer.Stop();
+            OsdBanner.Visibility = Visibility.Collapsed;
         };
 
         Loaded += MainWindow_Loaded;
@@ -293,7 +301,18 @@ public partial class MainWindow : Window
         _suppressVolumeEvent = false;
 
         SetStatus($"Volume: {clamped}%");
+        ShowOsd($"Volume: {clamped}%");
         _ = _settingsService.SaveAsync(_settings);
+    }
+
+    public void AdjustVolumeByWheel(int delta) => SetVolume(_settings.Volume + (delta > 0 ? 5 : -5));
+
+    private void ShowOsd(string text)
+    {
+        OsdText.Text = text;
+        OsdBanner.Visibility = Visibility.Visible;
+        _osdTimer.Stop();
+        _osdTimer.Start();
     }
 
     public void ToggleMute()
@@ -340,6 +359,8 @@ public partial class MainWindow : Window
 
             TopMenuBar.Visibility = Visibility.Collapsed;
             BottomControlBar.Visibility = Visibility.Collapsed;
+            if (WindowState == WindowState.Maximized)
+                WindowState = WindowState.Normal;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             WindowState = WindowState.Maximized;
@@ -368,11 +389,28 @@ public partial class MainWindow : Window
 
     private void PositionOverlay()
     {
-        if (_overlayWindow is null)
+        if (_overlayWindow is null || !IsLoaded)
             return;
-        _overlayWindow.Left = Left;
-        _overlayWindow.Width = ActualWidth;
-        _overlayWindow.Top = Top + ActualHeight - _overlayWindow.Height;
+
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget is not null && VideoView.ActualWidth > 0 && VideoView.ActualHeight > 0)
+        {
+            var topLeftScreen = VideoView.PointToScreen(new Point(0, 0));
+            var bottomRightScreen = VideoView.PointToScreen(new Point(VideoView.ActualWidth, VideoView.ActualHeight));
+            var transform = source.CompositionTarget.TransformFromDevice;
+            var topLeft = transform.Transform(topLeftScreen);
+            var bottomRight = transform.Transform(bottomRightScreen);
+
+            _overlayWindow.Left = topLeft.X;
+            _overlayWindow.Width = Math.Max(300, bottomRight.X - topLeft.X);
+            _overlayWindow.Top = bottomRight.Y - _overlayWindow.Height;
+        }
+        else
+        {
+            _overlayWindow.Left = Left;
+            _overlayWindow.Width = ActualWidth;
+            _overlayWindow.Top = Top + ActualHeight - _overlayWindow.Height;
+        }
     }
 
     public void SetStatus(string message) => StatusText.Text = message;
@@ -419,18 +457,27 @@ public partial class MainWindow : Window
 
     private void AspectRatio_Click(object sender, RoutedEventArgs e)
     {
-        if (_mediaPlayer is not null && sender is MenuItem mi)
-            _mediaPlayer.AspectRatio = mi.Tag?.ToString();
+        if (_mediaPlayer is null || sender is not MenuItem mi)
+            return;
+
+        var tag = mi.Tag?.ToString();
+        if (string.Equals(tag, "FILL", StringComparison.OrdinalIgnoreCase) && VideoView.ActualWidth > 0 && VideoView.ActualHeight > 0)
+            _mediaPlayer.AspectRatio = $"{(int)VideoView.ActualWidth}:{(int)VideoView.ActualHeight}";
+        else
+            _mediaPlayer.AspectRatio = string.IsNullOrEmpty(tag) ? null : tag;
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e) => TogglePlayPause();
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
+        CancelPendingSubtitles();
         _mediaPlayer?.Stop();
         _uiTimer.Stop();
         PlayPauseBtn.Content = "▶ Play";
         ElapsedTimeText.Text = "00:00:00";
+        TotalTimeText.Text = "00:00:00";
         SeekSlider.Value = 0;
+        SetStatus("Stopped");
     }
 
     private void Rewind_Click(object sender, RoutedEventArgs e) => SeekRelativeSeconds(-1);
@@ -466,7 +513,7 @@ public partial class MainWindow : Window
 
     public void AttachSubtitleFile(string subtitlePath)
     {
-        if (_mediaPlayer is null || !File.Exists(subtitlePath))
+        if (_mediaPlayer is null || _currentFilePath is null || !File.Exists(subtitlePath))
             return;
 
         _mediaPlayer.AddSlave(MediaSlaveType.Subtitle, new Uri(subtitlePath).AbsoluteUri, true);
@@ -510,8 +557,9 @@ public partial class MainWindow : Window
             SeekToRatio(SeekSlider.Value / SeekSlider.Maximum);
     }
 
-    private void VideoSurface_MouseWheel(object sender, MouseWheelEventArgs e) =>
-        SetVolume(_settings.Volume + (e.Delta > 0 ? 5 : -5));
+    private void SeekSlider_LostMouseCapture(object sender, MouseEventArgs e) => _isDraggingSeek = false;
+
+    private void VideoSurface_MouseWheel(object sender, MouseWheelEventArgs e) => AdjustVolumeByWheel(e.Delta);
 
     private void VideoSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -550,36 +598,46 @@ public partial class MainWindow : Window
             OpenMedia(first);
     }
 
-    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e) => HandleShortcutKey(e);
+
+    public void HandleShortcutKey(KeyEventArgs e)
     {
-        if (e.Key == Key.Space) { TogglePlayPause(); e.Handled = true; }
+        var focused = Keyboard.FocusedElement;
+        if (focused is TextBox || focused is MenuItem)
+            return;
+
+        if (e.Key == Key.Space && focused is not Button) { TogglePlayPause(); e.Handled = true; }
         else if (e.Key == Key.Left) { SeekRelativeSeconds(-1); e.Handled = true; }
         else if (e.Key == Key.Right) { SeekRelativeSeconds(+1); e.Handled = true; }
         else if (e.Key == Key.Up) { SetVolume(_settings.Volume + 5); e.Handled = true; }
         else if (e.Key == Key.Down) { SetVolume(_settings.Volume - 5); e.Handled = true; }
         else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.None) { ToggleMute(); e.Handled = true; }
-        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.Control) { MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked; MinimalMode_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.Control) { MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked; MinimalMode_Click(this, e); e.Handled = true; }
         else if (e.Key == Key.F11) { ToggleFullscreen(); e.Handled = true; }
         else if (e.Key == Key.Escape && _isFullscreen) { ToggleFullscreen(); e.Handled = true; }
-        else if (e.Key == Key.O && Keyboard.Modifiers == ModifierKeys.Control) { OpenFile_Click(sender, e); e.Handled = true; }
-        else if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { LoadSubtitleFile_Click(sender, e); e.Handled = true; }
-        else if (e.Key == Key.S && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { SearchSubtitles_Click(sender, e); e.Handled = true; }
-        else if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { Preferences_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.O && Keyboard.Modifiers == ModifierKeys.Control) { OpenFile_Click(this, e); e.Handled = true; }
+        else if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { LoadSubtitleFile_Click(this, e); e.Handled = true; }
+        else if (e.Key == Key.S && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { SearchSubtitles_Click(this, e); e.Handled = true; }
+        else if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { Preferences_Click(this, e); e.Handled = true; }
     }
 
+    partial void CancelPendingSubtitles();
     private void Preferences_Click(object sender, RoutedEventArgs e) => OnPreferencesRequested();
     private void SearchSubtitles_Click(object sender, RoutedEventArgs e) => OnSearchSubtitlesRequested();
     private void Shortcuts_Click(object sender, RoutedEventArgs e) => OnShortcutsRequested();
-
     partial void OnPreferencesRequested();
     partial void OnSearchSubtitlesRequested();
     partial void OnShortcutsRequested();
 
     protected override void OnClosed(EventArgs e)
     {
+        CancelPendingSubtitles();
         _uiTimer.Stop();
         _overlayHideTimer.Stop();
+        _osdTimer.Stop();
         _overlayWindow?.Close();
+        VideoView.MediaPlayer = null;
+        VideoView.Dispose();
         _mediaPlayer?.Stop();
         _mediaPlayer?.Dispose();
         _libVlc?.Dispose();

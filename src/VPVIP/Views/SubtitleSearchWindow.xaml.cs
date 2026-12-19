@@ -12,6 +12,7 @@ public partial class SubtitleSearchWindow : Window
     private readonly AppSettings _settings;
     private readonly string? _videoPath;
     private CancellationTokenSource? _cts;
+    private bool _isClosed;
 
     public string? SelectedSubtitlePath { get; private set; }
 
@@ -39,41 +40,55 @@ public partial class SubtitleSearchWindow : Window
     private async Task RunSearchAsync()
     {
         _cts?.Cancel();
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
-        var ct = _cts.Token;
+        var cts = new CancellationTokenSource();
+        _cts = cts;
+        var ct = cts.Token;
 
         SearchBtn.IsEnabled = false;
         StatusLabel.Text = "Searching OpenSubtitles...";
         ResultsList.ItemsSource = null;
 
-        int? year = int.TryParse(YearBox.Text, out var y) ? y : null;
-        int? season = int.TryParse(SeasonBox.Text, out var s) ? s : null;
-        int? episode = int.TryParse(EpisodeBox.Text, out var ep) ? ep : null;
-        var media = new ParsedMediaInfo(TitleBox.Text.Trim(), year, season, episode, season.HasValue && episode.HasValue);
-
-        string? hashHex = null;
-        if (!string.IsNullOrWhiteSpace(_videoPath))
+        try
         {
-            try { (hashHex, _) = await OpenSubtitlesHasher.ComputeHashAsync(_videoPath, ct); }
-            catch { /* Ignore hash errors for small/inaccessible files */ }
+            int? year = int.TryParse(YearBox.Text, out var y) ? y : null;
+            int? season = int.TryParse(SeasonBox.Text, out var s) ? s : null;
+            int? episode = int.TryParse(EpisodeBox.Text, out var ep) ? ep : null;
+            var media = new ParsedMediaInfo(TitleBox.Text.Trim(), year, season, episode, season.HasValue && episode.HasValue);
+
+            string? hashHex = null;
+            if (!string.IsNullOrWhiteSpace(_videoPath))
+            {
+                try { (hashHex, _) = await OpenSubtitlesHasher.ComputeHashAsync(_videoPath, ct); }
+                catch { /* Ignore hash errors for small/inaccessible files */ }
+            }
+
+            var outcome = await _client.SearchAsync(media, hashHex, LangBox.Text.Trim(), _settings.OpenSubtitlesApiKey, ct);
+            if (ct.IsCancellationRequested || _isClosed)
+                return;
+
+            if (outcome.Status == SubtitleSearchStatus.Success)
+            {
+                ResultsList.ItemsSource = outcome.Results;
+                if (outcome.Results.Count > 0)
+                    ResultsList.SelectedIndex = 0;
+                StatusLabel.Text = $"Found {outcome.Results.Count} subtitle(s).";
+            }
+            else
+            {
+                StatusLabel.Text = outcome.ErrorMessage ?? outcome.Status.ToString();
+            }
         }
-
-        var outcome = await _client.SearchAsync(media, hashHex, LangBox.Text.Trim(), _settings.OpenSubtitlesApiKey, ct);
-        if (ct.IsCancellationRequested)
-            return;
-
-        SearchBtn.IsEnabled = true;
-        if (outcome.Status == SubtitleSearchStatus.Success)
+        catch (OperationCanceledException)
         {
-            ResultsList.ItemsSource = outcome.Results;
-            if (outcome.Results.Count > 0)
-                ResultsList.SelectedIndex = 0;
-            StatusLabel.Text = $"Found {outcome.Results.Count} subtitle(s).";
+            // Expected on re-search or window close
         }
-        else
+        finally
         {
-            StatusLabel.Text = outcome.ErrorMessage ?? outcome.Status.ToString();
+            if (!_isClosed)
+                SearchBtn.IsEnabled = true;
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
+            cts.Dispose();
         }
     }
 
@@ -87,23 +102,49 @@ public partial class SubtitleSearchWindow : Window
             return;
 
         DownloadBtn.IsEnabled = false;
+        ResultsList.IsEnabled = false;
         StatusLabel.Text = $"Downloading {candidate.FileName}...";
 
         _cts?.Cancel();
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
+        var cts = new CancellationTokenSource();
+        _cts = cts;
+        var ct = cts.Token;
 
-        var content = await _client.DownloadSubtitleAsync(candidate.FileId, _settings.OpenSubtitlesApiKey, _cts.Token);
-        if (string.IsNullOrEmpty(content))
+        try
         {
-            DownloadBtn.IsEnabled = true;
-            StatusLabel.Text = "Failed to download subtitle.";
-            return;
-        }
+            var content = await _client.DownloadSubtitleAsync(candidate.FileId, _settings.OpenSubtitlesApiKey, ct);
+            if (ct.IsCancellationRequested || _isClosed)
+                return;
 
-        var targetVideo = _videoPath ?? "subtitle.mkv";
-        SelectedSubtitlePath = await SubtitleCoordinator.SaveSubtitleFileAsync(targetVideo, candidate.Language, content, _cts.Token);
-        DialogResult = true;
+            if (string.IsNullOrEmpty(content))
+            {
+                StatusLabel.Text = "Failed to download subtitle.";
+                return;
+            }
+
+            var targetVideo = _videoPath ?? "subtitle.mkv";
+            var saved = await SubtitleCoordinator.SaveSubtitleFileAsync(targetVideo, candidate.Language, content, ct);
+            if (ct.IsCancellationRequested || _isClosed)
+                return;
+
+            SelectedSubtitlePath = saved;
+            DialogResult = true;
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on cancel/close
+        }
+        finally
+        {
+            if (!_isClosed)
+            {
+                DownloadBtn.IsEnabled = true;
+                ResultsList.IsEnabled = true;
+            }
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
+            cts.Dispose();
+        }
     }
 
     private void LoadLocal_Click(object sender, RoutedEventArgs e)
@@ -124,8 +165,8 @@ public partial class SubtitleSearchWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _isClosed = true;
         _cts?.Cancel();
-        _cts?.Dispose();
         base.OnClosed(e);
     }
 }

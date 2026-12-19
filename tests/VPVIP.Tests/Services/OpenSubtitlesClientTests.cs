@@ -109,4 +109,38 @@ public class OpenSubtitlesClientTests
         Assert.Equal(1234, candidate.DownloadCount);
         Assert.True(candidate.IsHashMatch);
     }
+
+    [Fact]
+    public async Task SearchAsync_HandlesNullAttributesInJson_WithoutThrowing()
+    {
+        const string json = """{ "data": [ { "attributes": null } ] }""";
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            }));
+        using var http = new HttpClient(handler);
+        var client = new OpenSubtitlesClient(http);
+
+        var result = await client.SearchAsync(new ParsedMediaInfo("Test", null, null, null, false), null, "en", "key");
+
+        Assert.Equal(SubtitleSearchStatus.NoResults, result.Status);
+    }
+
+    [Fact]
+    public async Task DownloadSubtitleAsync_ReturnsNull_WhenDownloadLinkIsNotHttpUri()
+    {
+        const string downloadJson = """{ "link": "/relative/bad/path" }""";
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(downloadJson, Encoding.UTF8, "application/json")
+            }));
+        using var http = new HttpClient(handler);
+        var client = new OpenSubtitlesClient(http);
+
+        var srt = await client.DownloadSubtitleAsync(42, "key");
+
+        Assert.Null(srt);
+    }
 }

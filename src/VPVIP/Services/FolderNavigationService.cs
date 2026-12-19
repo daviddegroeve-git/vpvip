@@ -18,10 +18,18 @@ public sealed class FolderNavigationService
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
             return null;
 
-        var files = Directory.EnumerateFiles(directory)
-            .Where(f => SupportedVideoExtensions.Contains(Path.GetExtension(f)))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        List<string> files;
+        try
+        {
+            files = Directory.EnumerateFiles(directory)
+                .Where(f => SupportedVideoExtensions.Contains(Path.GetExtension(f)))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            return null;
+        }
 
         var currentIndex = files.FindIndex(f =>
             string.Equals(f, currentFilePath, StringComparison.OrdinalIgnoreCase));
