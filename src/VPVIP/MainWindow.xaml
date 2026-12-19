@@ -99,13 +99,38 @@
         <!-- Video Surface -->
         <Grid Grid.Row="1" Background="Black">
             <vlc:VideoView x:Name="VideoView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                <Grid Background="Transparent"
+                <Grid Background="#01000000"
                       AllowDrop="True"
                       Drop="Window_Drop"
                       DragOver="Window_DragOver"
                       MouseWheel="VideoSurface_MouseWheel"
                       MouseLeftButtonDown="VideoSurface_MouseLeftButtonDown"
                       MouseMove="Window_MouseMove">
+                    <Grid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Play / Pause" InputGestureText="Space" Click="PlayPause_Click"/>
+                            <MenuItem Header="Stop" Click="Stop_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Rewind 10s" InputGestureText="Left" Click="Rewind_Click"/>
+                            <MenuItem Header="Forward 10s" InputGestureText="Right" Click="Forward_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Previous File in Folder" Click="PrevFile_Click"/>
+                            <MenuItem Header="Next File in Folder" Click="NextFile_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Mute" InputGestureText="M" Click="Mute_Click"/>
+                            <MenuItem Header="Subtitles">
+                                <MenuItem Header="Load Subtitle File..." Click="LoadSubtitleFile_Click"/>
+                                <MenuItem Header="Search &amp; Download Subtitles..." Click="SearchSubtitles_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Delay -500 ms" Click="SubtitleDelay_Click" Tag="-500"/>
+                                <MenuItem Header="Delay +500 ms" Click="SubtitleDelay_Click" Tag="500"/>
+                                <MenuItem Header="Reset Delay" Click="SubtitleDelay_Click" Tag="0"/>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="Fullscreen" InputGestureText="F11 / Double-click" Click="Fullscreen_Click"/>
+                            <MenuItem Header="Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
+                        </ContextMenu>
+                    </Grid.ContextMenu>
                     <!-- Brief Non-Blocking OSD Overlay -->
                     <Border x:Name="OsdBanner"
                             Background="#CC18181B"

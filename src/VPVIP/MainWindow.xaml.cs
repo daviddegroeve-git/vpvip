@@ -63,7 +63,11 @@ public partial class MainWindow : Window
     {
         Core.Initialize();
         _libVlc = new LibVLC("--no-video-title-show");
-        _mediaPlayer = new LibVLCSharp.Shared.MediaPlayer(_libVlc);
+        _mediaPlayer = new LibVLCSharp.Shared.MediaPlayer(_libVlc)
+        {
+            EnableMouseInput = false,
+            EnableKeyInput = false
+        };
         VideoView.MediaPlayer = _mediaPlayer;
 
         _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(OnPlaybackEnded);

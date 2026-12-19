@@ -4,8 +4,8 @@
     <Application.Resources>
         <SolidColorBrush x:Key="BgPrimary" Color="#121212"/>
         <SolidColorBrush x:Key="BgSurface" Color="#1C1C1F"/>
-        <SolidColorBrush x:Key="BgElevated" Color="#27272A"/>
-        <SolidColorBrush x:Key="BorderSubtle" Color="#323238"/>
+        <SolidColorBrush x:Key="BgElevated" Color="#2E2E34"/>
+        <SolidColorBrush x:Key="BorderSubtle" Color="#3A3A42"/>
         <SolidColorBrush x:Key="TextPrimary" Color="#F4F4F5"/>
         <SolidColorBrush x:Key="TextMuted" Color="#A1A1AA"/>
         <SolidColorBrush x:Key="AccentBrush" Color="#3B82F6"/>
@@ -19,13 +19,136 @@
             <Setter Property="FontSize" Value="13"/>
         </Style>
 
-        <Style TargetType="MenuItem">
+        <Style TargetType="ContextMenu">
             <Setter Property="Background" Value="{StaticResource BgSurface}"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-            <Setter Property="Padding" Value="10,5"/>
-            <Style.Triggers>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Separator">
+            <Setter Property="Margin" Value="8,4"/>
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Background="{StaticResource BorderSubtle}" Height="1"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- High-contrast dark MenuItem templates (prevents Windows Aero light hover bleed-through) -->
+        <ControlTemplate x:Key="TopLevelMenuItemTemplate" TargetType="MenuItem">
+            <Border x:Name="Border" Background="Transparent" CornerRadius="4" Padding="10,5">
+                <Grid>
+                    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                    <Popup x:Name="PART_Popup"
+                           AllowsTransparency="True"
+                           IsOpen="{TemplateBinding IsSubmenuOpen}"
+                           Placement="Bottom"
+                           Focusable="False"
+                           PopupAnimation="Fade">
+                        <Border Background="{StaticResource BgSurface}"
+                                BorderBrush="{StaticResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="4"
+                                MinWidth="180">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
                 <Trigger Property="IsHighlighted" Value="True">
-                    <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+                    <Setter TargetName="Border" Property="Background" Value="{StaticResource BgElevated}"/>
+                </Trigger>
+                <Trigger Property="IsSubmenuOpen" Value="True">
+                    <Setter TargetName="Border" Property="Background" Value="{StaticResource BgElevated}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="#71717A"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="SubmenuItemTemplate" TargetType="MenuItem">
+            <Border x:Name="Border" Background="Transparent" CornerRadius="4" Padding="8,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="22"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="18"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="CheckMark" Grid.Column="0" Text="✓" Visibility="Collapsed"
+                               Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
+                               Foreground="{StaticResource TextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="12"/>
+                    <TextBlock x:Name="Arrow" Grid.Column="3" Text="▸" Visibility="Collapsed"
+                               Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <Popup x:Name="PART_Popup"
+                           AllowsTransparency="True"
+                           IsOpen="{TemplateBinding IsSubmenuOpen}"
+                           Placement="Right"
+                           Focusable="False"
+                           PopupAnimation="Fade">
+                        <Border Background="{StaticResource BgSurface}"
+                                BorderBrush="{StaticResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="4"
+                                MinWidth="170">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="Role" Value="SubmenuHeader">
+                    <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="Border" Property="Background" Value="{StaticResource AccentBrush}"/>
+                    <Setter TargetName="CheckMark" Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                    <Setter TargetName="Arrow" Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="#71717A"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template" Value="{StaticResource SubmenuItemTemplate}"/>
+            <Style.Triggers>
+                <Trigger Property="Role" Value="TopLevelHeader">
+                    <Setter Property="Template" Value="{StaticResource TopLevelMenuItemTemplate}"/>
+                </Trigger>
+                <Trigger Property="Role" Value="TopLevelItem">
+                    <Setter Property="Template" Value="{StaticResource TopLevelMenuItemTemplate}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
