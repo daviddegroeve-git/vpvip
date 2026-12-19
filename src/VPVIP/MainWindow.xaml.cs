@@ -74,7 +74,7 @@ public partial class MainWindow : Window
                 _minimalMenuHideTimer.Stop();
                 return;
             }
-            bool anySubmenuOpen = TopMenuBar.Items.OfType<MenuItem>().Any(m => m.IsSubmenuOpen);
+            bool anySubmenuOpen = MainMenu.Items.OfType<MenuItem>().Any(m => m.IsSubmenuOpen);
             if (!TopMenuBar.IsMouseOver && !anySubmenuOpen && !TopMenuBar.IsKeyboardFocusWithin)
             {
                 _minimalMenuHideTimer.Stop();
@@ -162,6 +162,7 @@ public partial class MainWindow : Window
         UpdateSeekZonesState(isPlayingOrLoaded: true);
         EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
         Title = $"{Path.GetFileName(filePath)} — VPVIP";
+        WindowTitleText.Text = $"{Path.GetFileName(filePath)} — VPVIP";
 
         using var media = new Media(_libVlc, filePath, FromType.FromPath);
         _mediaPlayer.Play(media);
@@ -528,6 +529,7 @@ public partial class MainWindow : Window
 
             TopMenuBar.Visibility = Visibility.Collapsed;
             BottomControlBar.Visibility = Visibility.Collapsed;
+            RootGrid.Margin = new Thickness(0);
             if (WindowState == WindowState.Maximized)
                 WindowState = WindowState.Normal;
             WindowStyle = WindowStyle.None;
@@ -554,8 +556,30 @@ public partial class MainWindow : Window
             BottomControlBar.Visibility = Visibility.Visible;
             _isFullscreen = false;
             FullscreenMenuItem.IsChecked = false;
+            UpdateMaximizedChromeMargin();
         }
     }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        UpdateMaximizedChromeMargin();
+        if (MaxRestoreBtn is not null)
+            MaxRestoreBtn.Content = WindowState == WindowState.Maximized ? "❐" : "□";
+    }
+
+    private void UpdateMaximizedChromeMargin()
+    {
+        if (RootGrid is null)
+            return;
+        RootGrid.Margin = WindowState == WindowState.Maximized && !_isFullscreen
+            ? new Thickness(7)
+            : new Thickness(0);
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeRestore_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void PositionOverlay()
     {

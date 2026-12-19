@@ -14,8 +14,15 @@
         Drop="Window_Drop"
         DragOver="Window_DragOver"
         PreviewKeyDown="Window_PreviewKeyDown"
-        MouseMove="Window_MouseMove">
-    <Grid>
+        MouseMove="Window_MouseMove"
+        StateChanged="Window_StateChanged">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -23,8 +30,21 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Classic Menu Bar -->
-        <Menu x:Name="TopMenuBar" Grid.Row="0" MouseLeave="TopMenuBar_MouseLeave">
+        <!-- Custom Dark Title + Menu Bar -->
+        <Border x:Name="TopMenuBar"
+                Grid.Row="0"
+                Background="{StaticResource BgSurface}"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="0,0,0,1"
+                MouseLeave="TopMenuBar_MouseLeave">
+            <Grid Height="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Menu x:Name="MainMenu" Grid.Column="0" BorderThickness="0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
             <MenuItem Header="_File">
                 <MenuItem Header="_Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
                 <MenuItem Header="Open _Folder..." Click="OpenFolder_Click"/>
@@ -102,7 +122,42 @@
                 <MenuItem Header="_Shortcuts &amp; Mouse Controls" Click="Shortcuts_Click"/>
                 <MenuItem Header="_About VPVIP" Click="About_Click"/>
             </MenuItem>
-        </Menu>
+                </Menu>
+
+                <TextBlock x:Name="WindowTitleText"
+                           Grid.Column="1"
+                           Text="VPVIP"
+                           Foreground="{StaticResource TextMuted}"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="12,0"
+                           IsHitTestVisible="False"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="—" Width="42" Height="32" Style="{StaticResource TransportButtonStyle}" Margin="0" Padding="0" Click="Minimize_Click" ToolTip="Minimize"/>
+                    <Button x:Name="MaxRestoreBtn" Content="□" Width="42" Height="32" Style="{StaticResource TransportButtonStyle}" Margin="0" Padding="0" Click="MaximizeRestore_Click" ToolTip="Maximize"/>
+                    <Button Content="✕" Width="42" Height="32" Margin="0" Padding="0" Foreground="{StaticResource TextPrimary}" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="Exit_Click" ToolTip="Close">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#DC2626"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#B91C1C"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
 
         <!-- Video Surface + Attachable Playlist -->
         <Grid Grid.Row="1" Background="Black">
