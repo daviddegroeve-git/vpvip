@@ -114,7 +114,8 @@ public partial class SettingsWindow : Window
     {
         var grid = new Grid { Margin = new Thickness(0, 3, 0, 3) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var label = new TextBlock
@@ -170,9 +171,26 @@ public partial class SettingsWindow : Window
         };
         Grid.SetColumn(clearBtn, 2);
 
+        var defaultBtn = new Button
+        {
+            Content = "Set as Default",
+            Style = (Style)FindResource("TransportButtonStyle"),
+            Padding = new Thickness(8, 4, 8, 4),
+            ToolTip = string.IsNullOrEmpty(def.DefaultGesture)
+                ? "Restore original shortcut (none)"
+                : $"Restore original shortcut ({def.DefaultGesture})"
+        };
+        defaultBtn.Click += (_, _) =>
+        {
+            _workingShortcuts.Remove(def.Id);
+            keyBox.Text = def.DefaultGesture;
+        };
+        Grid.SetColumn(defaultBtn, 3);
+
         grid.Children.Add(label);
         grid.Children.Add(keyBox);
         grid.Children.Add(clearBtn);
+        grid.Children.Add(defaultBtn);
         return grid;
     }
 
