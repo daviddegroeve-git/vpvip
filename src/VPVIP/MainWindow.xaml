@@ -205,6 +205,8 @@
                             <MenuItem Header="Playlist" InputGestureText="Ctrl+P" Click="TogglePlaylist_Click"/>
                             <MenuItem Header="Toggle Minimal Mode" InputGestureText="Ctrl+M" Click="ContextMinimalMode_Click"/>
                             <MenuItem Header="Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Preferences..." InputGestureText="Ctrl+," Click="Preferences_Click"/>
                         </ContextMenu>
                     </Grid.ContextMenu>
 
