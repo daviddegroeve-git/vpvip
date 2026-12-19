@@ -309,6 +309,8 @@ public partial class MainWindow : Window
 
     private void ShowOsd(string text)
     {
+        if (OsdText is null || OsdBanner is null || _osdTimer is null)
+            return;
         OsdText.Text = text;
         OsdBanner.Visibility = Visibility.Visible;
         _osdTimer.Stop();
@@ -413,7 +415,11 @@ public partial class MainWindow : Window
         }
     }
 
-    public void SetStatus(string message) => StatusText.Text = message;
+    public void SetStatus(string message)
+    {
+        if (StatusText is not null)
+            StatusText.Text = message;
+    }
 
     private void OpenFile_Click(object sender, RoutedEventArgs e)
     {
@@ -544,7 +550,7 @@ public partial class MainWindow : Window
 
     private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_suppressVolumeEvent)
+        if (!_suppressVolumeEvent && IsLoaded)
             SetVolume((int)Math.Round(e.NewValue));
     }
 
