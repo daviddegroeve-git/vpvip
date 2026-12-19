@@ -756,6 +756,9 @@ public partial class MainWindow : Window
             {
                 _playlistControl.Items.Clear();
                 _playlistControl.AddFiles(videos);
+                if (_settings.PlaylistDetached)
+                    _settings.PlaylistDetached = false;
+                ShowPlaylist();
             }
             OpenMedia(videos[0]);
         }
