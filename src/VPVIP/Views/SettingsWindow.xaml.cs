@@ -16,9 +16,11 @@ public partial class SettingsWindow : Window
 
     public AppSettings UpdatedSettings { get; }
 
-    public SettingsWindow(AppSettings current)
+    public SettingsWindow(AppSettings current, int initialTabIndex = 0)
     {
         InitializeComponent();
+        if (initialTabIndex >= 0 && initialTabIndex < SettingsTabs.Items.Count)
+            SettingsTabs.SelectedIndex = initialTabIndex;
         _workingShortcuts = current.Shortcuts is null
             ? []
             : new Dictionary<string, string>(current.Shortcuts);
