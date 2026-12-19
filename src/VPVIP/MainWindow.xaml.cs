@@ -534,6 +534,7 @@ public partial class MainWindow : Window
             TopMenuBar.Visibility = Visibility.Collapsed;
             BottomControlBar.Visibility = Visibility.Collapsed;
             RootGrid.Margin = new Thickness(0);
+            System.Windows.Shell.WindowChrome.SetWindowChrome(this, null);
             if (WindowState == WindowState.Maximized)
                 WindowState = WindowState.Normal;
             WindowStyle = WindowStyle.None;
@@ -556,6 +557,13 @@ public partial class MainWindow : Window
             WindowStyle = _savedWindowStyle;
             ResizeMode = _savedResizeMode;
             WindowState = _savedWindowState;
+            System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
+            {
+                CaptionHeight = 32,
+                ResizeBorderThickness = new Thickness(6),
+                GlassFrameThickness = new Thickness(0),
+                CornerRadius = new CornerRadius(0)
+            });
             TopMenuBar.Visibility = MinimalModeMenuItem.IsChecked ? Visibility.Collapsed : Visibility.Visible;
             BottomControlBar.Visibility = Visibility.Visible;
             _isFullscreen = false;
