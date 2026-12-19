@@ -616,19 +616,72 @@ public partial class MainWindow : Window
         if (focused is TextBox || focused is MenuItem)
             return;
 
-        if (e.Key == Key.Space && focused is not Button) { TogglePlayPause(); e.Handled = true; }
-        else if (e.Key == Key.Left) { SeekRelativeSeconds(-1); e.Handled = true; }
-        else if (e.Key == Key.Right) { SeekRelativeSeconds(+1); e.Handled = true; }
-        else if (e.Key == Key.Up) { SetVolume(_settings.Volume + 5); e.Handled = true; }
-        else if (e.Key == Key.Down) { SetVolume(_settings.Volume - 5); e.Handled = true; }
-        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.None) { ToggleMute(); e.Handled = true; }
-        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.Control) { MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked; MinimalMode_Click(this, e); e.Handled = true; }
-        else if (e.Key == Key.F11) { ToggleFullscreen(); e.Handled = true; }
-        else if (e.Key == Key.Escape && _isFullscreen) { ToggleFullscreen(); e.Handled = true; }
-        else if (e.Key == Key.O && Keyboard.Modifiers == ModifierKeys.Control) { OpenFile_Click(this, e); e.Handled = true; }
-        else if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { LoadSubtitleFile_Click(this, e); e.Handled = true; }
-        else if (e.Key == Key.S && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { SearchSubtitles_Click(this, e); e.Handled = true; }
-        else if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { Preferences_Click(this, e); e.Handled = true; }
+        if (e.Key == Key.Escape && _isFullscreen)
+        {
+            ToggleFullscreen();
+            e.Handled = true;
+            return;
+        }
+
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var actionId = ShortcutService.FindMatchingAction(key, Keyboard.Modifiers, _settings.Shortcuts);
+        if (actionId is null)
+            return;
+
+        if (key == Key.Space && focused is Button)
+            return;
+
+        e.Handled = true;
+        switch (actionId)
+        {
+            case ShortcutIds.OpenFile: OpenFile_Click(this, e); break;
+            case ShortcutIds.OpenFolder: OpenFolder_Click(this, e); break;
+            case ShortcutIds.Exit: Close(); break;
+            case ShortcutIds.Preferences: OnPreferencesRequested(); break;
+            case ShortcutIds.CopyTimestamp: CopyTimestamp_Click(this, e); break;
+            case ShortcutIds.Fullscreen: ToggleFullscreen(); break;
+            case ShortcutIds.AlwaysOnTop:
+                AlwaysOnTopMenuItem.IsChecked = !AlwaysOnTopMenuItem.IsChecked;
+                AlwaysOnTop_Click(this, e);
+                break;
+            case ShortcutIds.MinimalMode:
+                MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked;
+                MinimalMode_Click(this, e);
+                break;
+            case ShortcutIds.PlayPause: TogglePlayPause(); break;
+            case ShortcutIds.Stop: Stop_Click(this, e); break;
+            case ShortcutIds.Rewind: SeekRelativeSeconds(-1); break;
+            case ShortcutIds.Forward: SeekRelativeSeconds(+1); break;
+            case ShortcutIds.PreviousFile: PlayPreviousInFolder(); break;
+            case ShortcutIds.NextFile: PlayNextInFolder(); break;
+            case ShortcutIds.SpeedSlower: SetPlaybackRate(0.5f); break;
+            case ShortcutIds.SpeedNormal: SetPlaybackRate(1.0f); break;
+            case ShortcutIds.SpeedFaster: SetPlaybackRate(1.5f); break;
+            case ShortcutIds.Speed2x: SetPlaybackRate(2.0f); break;
+            case ShortcutIds.Mute: ToggleMute(); break;
+            case ShortcutIds.VolumeUp: SetVolume(_settings.Volume + 5); break;
+            case ShortcutIds.VolumeDown: SetVolume(_settings.Volume - 5); break;
+            case ShortcutIds.LoadSubtitleFile: LoadSubtitleFile_Click(this, e); break;
+            case ShortcutIds.SearchSubtitles: OnSearchSubtitlesRequested(); break;
+            case ShortcutIds.SubtitleDelayEarlier: AdjustSubtitleDelayMs(-500); break;
+            case ShortcutIds.SubtitleDelayLater: AdjustSubtitleDelayMs(500); break;
+            case ShortcutIds.SubtitleDelayReset: AdjustSubtitleDelayMs(0); break;
+        }
+    }
+
+    private void SetPlaybackRate(float rate)
+    {
+        if (_mediaPlayer is null) return;
+        _mediaPlayer.SetRate(rate);
+        SetStatus($"Speed: {rate}x");
+    }
+
+    private void AdjustSubtitleDelayMs(long deltaMs)
+    {
+        if (_mediaPlayer is null) return;
+        _subtitleDelayUs = deltaMs == 0 ? 0 : _subtitleDelayUs + (deltaMs * 1000);
+        _mediaPlayer.SetSpuDelay(_subtitleDelayUs);
+        SetStatus($"Subtitle delay: {_subtitleDelayUs / 1000} ms");
     }
 
     partial void CancelPendingSubtitles();

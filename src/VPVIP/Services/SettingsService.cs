@@ -42,6 +42,7 @@ public sealed class SettingsService
                 : settings.PreferredSubtitleLanguage;
             settings.OpenSubtitlesApiKey ??= string.Empty;
             settings.RecentFiles ??= [];
+            settings.Shortcuts ??= [];
             if (settings.SeekStepSeconds <= 0)
                 settings.SeekStepSeconds = 10;
             return settings;
@@ -62,7 +63,8 @@ public sealed class SettingsService
             SeekStepSeconds = settings.SeekStepSeconds,
             Volume = settings.Volume,
             IsMuted = settings.IsMuted,
-            RecentFiles = settings.RecentFiles is null ? [] : [.. settings.RecentFiles]
+            RecentFiles = settings.RecentFiles is null ? [] : [.. settings.RecentFiles],
+            Shortcuts = settings.Shortcuts is null ? [] : new Dictionary<string, string>(settings.Shortcuts)
         };
 
         await _saveLock.WaitAsync(ct).ConfigureAwait(false);

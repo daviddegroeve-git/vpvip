@@ -9,4 +9,5 @@ public sealed class AppSettings
     public int Volume { get; set; } = 80;
     public bool IsMuted { get; set; }
     public List<string> RecentFiles { get; set; } = [];
+    public Dictionary<string, string> Shortcuts { get; set; } = [];
 }
