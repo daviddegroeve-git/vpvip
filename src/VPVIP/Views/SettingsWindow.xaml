@@ -71,6 +71,8 @@
 
                         <CheckBox x:Name="RememberPositionCheck" Content="Remember last playback position for each file" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
 
+                        <CheckBox x:Name="PlaylistDetachedCheck" Content="Detach playlist into a separate window by default" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,16">
                             <TextBlock Text="Seek step (seconds):" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <TextBox x:Name="SeekStepBox" Width="64" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,4"/>

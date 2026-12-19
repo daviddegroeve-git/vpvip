@@ -1,0 +1,52 @@
+<UserControl x:Class="VPVIP.Views.PlaylistControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgSurface}"
+             Foreground="{StaticResource TextPrimary}"
+             AllowDrop="True"
+             Drop="Control_Drop"
+             DragOver="Control_DragOver">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{StaticResource BgPrimary}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,8">
+            <Grid>
+                <TextBlock Text="Very Important Playlist (.vip)" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="DetachDockBtn" Content="Detach" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="DetachDock_Click" ToolTip="Attach / Detach Playlist"/>
+                    <Button Content="✕" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="Close_Click" ToolTip="Hide Playlist"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Toolbar -->
+        <WrapPanel Grid.Row="1" Margin="6,6,6,4">
+            <Button Content="+ Files" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="AddFiles_Click"/>
+            <Button Content="+ Folder" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="AddFolder_Click"/>
+            <Button Content="Open .vip" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="OpenVip_Click"/>
+            <Button Content="Save .vip" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="SaveVip_Click"/>
+            <Button Content="Remove" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="RemoveSelected_Click"/>
+            <Button Content="Clear" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="Clear_Click"/>
+        </WrapPanel>
+
+        <!-- Playlist Items -->
+        <ListBox x:Name="ItemsListBox" Grid.Row="2"
+                 Background="{StaticResource BgPrimary}"
+                 Foreground="{StaticResource TextPrimary}"
+                 BorderBrush="{StaticResource BorderSubtle}"
+                 BorderThickness="0,1,0,0"
+                 SelectionMode="Extended"
+                 MouseDoubleClick="ItemsListBox_MouseDoubleClick">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Title}" ToolTip="{Binding FilePath}" TextTrimming="CharacterEllipsis" Padding="4,3"/>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

@@ -33,6 +33,9 @@ public partial class MainWindow : Window
     private WindowStyle _savedWindowStyle;
     private ResizeMode _savedResizeMode;
     private FullscreenOverlayWindow? _overlayWindow;
+    private PlaylistControl? _playlistControl;
+    private PlaylistWindow? _playlistWindow;
+    private bool _isPlaylistVisible;
     private long _subtitleDelayUs;
     private long? _pendingResumePositionMs;
     private int _positionSaveTickCounter;
@@ -98,9 +101,26 @@ public partial class MainWindow : Window
 
         _settings = await _settingsService.LoadAsync();
         ApplySettingsToUi();
+        InitializePlaylist();
 
         if (!string.IsNullOrWhiteSpace(_initialFile) && File.Exists(_initialFile))
-            OpenMedia(_initialFile);
+        {
+            if (string.Equals(Path.GetExtension(_initialFile), ".vip", StringComparison.OrdinalIgnoreCase))
+                await OpenVipPlaylistAsync(_initialFile);
+            else
+                OpenMedia(_initialFile);
+        }
+    }
+
+    private void InitializePlaylist()
+    {
+        _playlistControl = new PlaylistControl();
+        _playlistControl.PlayRequested += path => OpenMedia(path);
+        _playlistControl.DetachOrDockRequested += TogglePlaylistDetached;
+        _playlistControl.CloseRequested += HidePlaylist;
+        _playlistControl.SetDetachedState(_settings.PlaylistDetached);
+        if (!_settings.PlaylistDetached)
+            DockedPlaylistHost.Content = _playlistControl;
     }
 
     private void ApplySettingsToUi()
@@ -143,6 +163,7 @@ public partial class MainWindow : Window
         _uiTimer.Start();
 
         UpdateRecentFiles(filePath);
+        _playlistControl?.HighlightPlayingFile(filePath);
         UpdateAdjacentButtons();
         SetStatus($"Playing: {Path.GetFileName(filePath)}");
         OnMediaOpenedForSubtitles(filePath);
@@ -161,10 +182,24 @@ public partial class MainWindow : Window
 
     private void UpdateAdjacentButtons()
     {
-        var hasPrev = _currentFilePath is not null && _folderNav.GetAdjacentVideoFile(_currentFilePath, -1) is not null;
-        var hasNext = _currentFilePath is not null && _folderNav.GetAdjacentVideoFile(_currentFilePath, +1) is not null;
+        var hasPrev = GetAdjacentTarget(-1) is not null;
+        var hasNext = GetAdjacentTarget(+1) is not null;
         PrevFileBtn.IsEnabled = hasPrev;
         NextFileBtn.IsEnabled = hasNext;
+    }
+
+    private string? GetAdjacentTarget(int offset)
+    {
+        if (_playlistControl is not null)
+        {
+            var plTarget = _playlistControl.GetAdjacentItem(_currentFilePath, offset);
+            if (plTarget is not null)
+                return plTarget;
+        }
+
+        return _currentFilePath is not null
+            ? _folderNav.GetAdjacentVideoFile(_currentFilePath, offset)
+            : null;
     }
 
     private void UpdateRecentFiles(string filePath)
@@ -253,7 +288,7 @@ public partial class MainWindow : Window
             _ = _settingsService.SaveAsync(_settings);
         }
 
-        var nextFile = _currentFilePath is not null ? _folderNav.GetAdjacentVideoFile(_currentFilePath, +1) : null;
+        var nextFile = GetAdjacentTarget(+1);
         if (nextFile is not null)
         {
             EndOfPlaybackText.Text = $"Finished. Next in folder: {Path.GetFileName(nextFile)}";
@@ -462,24 +497,20 @@ public partial class MainWindow : Window
 
     public void PlayNextInFolder()
     {
-        if (_currentFilePath is null)
-            return;
-        var next = _folderNav.GetAdjacentVideoFile(_currentFilePath, +1);
+        var next = GetAdjacentTarget(+1);
         if (next is not null)
             OpenMedia(next);
         else
-            SetStatus("No next video in folder.");
+            SetStatus("No next video.");
     }
 
     public void PlayPreviousInFolder()
     {
-        if (_currentFilePath is null)
-            return;
-        var prev = _folderNav.GetAdjacentVideoFile(_currentFilePath, -1);
+        var prev = GetAdjacentTarget(-1);
         if (prev is not null)
             OpenMedia(prev);
         else
-            SetStatus("No previous video in folder.");
+            SetStatus("No previous video.");
     }
 
     public void ToggleFullscreen()
@@ -556,11 +587,111 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Open Video File",
-            Filter = "Video Files|*.mkv;*.mp4;*.avi;*.mov;*.wmv;*.webm;*.flv;*.m4v;*.ts;*.mpg;*.mpeg|All Files|*.*"
+            Title = "Open Video or Playlist",
+            Filter = "Video & Playlist Files|*.mkv;*.mp4;*.avi;*.mov;*.wmv;*.webm;*.flv;*.m4v;*.ts;*.mpg;*.mpeg;*.vip|Very Important Playlist (*.vip)|*.vip|All Files|*.*"
         };
         if (dlg.ShowDialog(this) == true)
-            OpenMedia(dlg.FileName);
+        {
+            if (string.Equals(Path.GetExtension(dlg.FileName), ".vip", StringComparison.OrdinalIgnoreCase))
+                _ = OpenVipPlaylistAsync(dlg.FileName);
+            else
+                OpenMedia(dlg.FileName);
+        }
+    }
+
+    private async Task OpenVipPlaylistAsync(string vipPath)
+    {
+        if (_playlistControl is null)
+            return;
+        ShowPlaylist();
+        await _playlistControl.LoadVipFileAsync(vipPath, playFirst: true);
+        SetStatus($"Loaded playlist: {Path.GetFileName(vipPath)}");
+    }
+
+    private void OpenPlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        if (_playlistControl is null)
+            return;
+        ShowPlaylist();
+        _ = _playlistControl.PromptOpenVipAsync(this);
+    }
+
+    private void SavePlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        if (_playlistControl is not null)
+            _ = _playlistControl.PromptSaveVipAsync(this);
+    }
+
+    private void TogglePlaylist_Click(object sender, RoutedEventArgs e) => TogglePlaylist();
+    private void DetachPlaylist_Click(object sender, RoutedEventArgs e) => TogglePlaylistDetached();
+
+    public void TogglePlaylist()
+    {
+        if (_isPlaylistVisible)
+            HidePlaylist();
+        else
+            ShowPlaylist();
+    }
+
+    private void ShowPlaylist()
+    {
+        if (_playlistControl is null)
+            return;
+
+        _isPlaylistVisible = true;
+        PlaylistMenuItem.IsChecked = true;
+        _playlistControl.SetDetachedState(_settings.PlaylistDetached);
+
+        if (_settings.PlaylistDetached)
+        {
+            HideDockedPlaylistUi();
+            DockedPlaylistHost.Content = null;
+            if (_playlistWindow is null)
+            {
+                _playlistWindow = new PlaylistWindow(_playlistControl) { Owner = this };
+                _playlistWindow.UserHidden += () =>
+                {
+                    _isPlaylistVisible = false;
+                    PlaylistMenuItem.IsChecked = false;
+                };
+            }
+            _playlistWindow.Show();
+            _playlistWindow.Activate();
+        }
+        else
+        {
+            _playlistWindow?.DetachContent();
+            _playlistWindow?.Hide();
+            DockedPlaylistHost.Content = _playlistControl;
+            PlaylistColumn.Width = new GridLength(300);
+            PlaylistSplitter.Visibility = Visibility.Visible;
+            DockedPlaylistHost.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void HidePlaylist()
+    {
+        _isPlaylistVisible = false;
+        PlaylistMenuItem.IsChecked = false;
+        HideDockedPlaylistUi();
+        _playlistWindow?.Hide();
+    }
+
+    private void HideDockedPlaylistUi()
+    {
+        PlaylistColumn.Width = new GridLength(0);
+        PlaylistSplitter.Visibility = Visibility.Collapsed;
+        DockedPlaylistHost.Visibility = Visibility.Collapsed;
+    }
+
+    public void TogglePlaylistDetached()
+    {
+        _settings.PlaylistDetached = !_settings.PlaylistDetached;
+        _ = _settingsService.SaveAsync(_settings);
+        if (_isPlaylistVisible)
+            ShowPlaylist();
+        else
+            _playlistControl?.SetDetachedState(_settings.PlaylistDetached);
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
@@ -776,6 +907,8 @@ public partial class MainWindow : Window
         var ext = Path.GetExtension(first);
         if (LocalSubtitleFinder.SupportedSubtitleExtensions.Contains(ext))
             AttachSubtitleFile(first);
+        else if (string.Equals(ext, ".vip", StringComparison.OrdinalIgnoreCase))
+            _ = OpenVipPlaylistAsync(first);
         else if (FolderNavigationService.SupportedVideoExtensions.Contains(ext))
             OpenMedia(first);
     }
@@ -826,10 +959,14 @@ public partial class MainWindow : Window
         {
             case ShortcutIds.OpenFile: OpenFile_Click(this, e); break;
             case ShortcutIds.OpenFolder: OpenFolder_Click(this, e); break;
+            case ShortcutIds.OpenPlaylist: OpenPlaylist_Click(this, e); break;
+            case ShortcutIds.SavePlaylist: SavePlaylist_Click(this, e); break;
             case ShortcutIds.Exit: Close(); break;
             case ShortcutIds.Preferences: OnPreferencesRequested(); break;
             case ShortcutIds.CopyTimestamp: CopyTimestamp_Click(this, e); break;
             case ShortcutIds.Fullscreen: ToggleFullscreen(); break;
+            case ShortcutIds.TogglePlaylist: TogglePlaylist(); break;
+            case ShortcutIds.DetachPlaylist: TogglePlaylistDetached(); break;
             case ShortcutIds.AlwaysOnTop:
                 AlwaysOnTopMenuItem.IsChecked = !AlwaysOnTopMenuItem.IsChecked;
                 AlwaysOnTop_Click(this, e);
@@ -895,6 +1032,11 @@ public partial class MainWindow : Window
         _osdTimer.Stop();
         _minimalMenuHideTimer.Stop();
         _overlayWindow?.Close();
+        if (_playlistWindow is not null)
+        {
+            _playlistWindow.AllowRealClose = true;
+            _playlistWindow.Close();
+        }
         VideoView.MediaPlayer = null;
         VideoView.Dispose();
         _mediaPlayer?.Stop();

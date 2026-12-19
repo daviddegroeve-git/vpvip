@@ -7,6 +7,8 @@ public static class ShortcutIds
     // File
     public const string OpenFile = "File.OpenFile";
     public const string OpenFolder = "File.OpenFolder";
+    public const string OpenPlaylist = "File.OpenPlaylist";
+    public const string SavePlaylist = "File.SavePlaylist";
     public const string Exit = "File.Exit";
 
     // Edit
@@ -17,6 +19,8 @@ public static class ShortcutIds
     public const string Fullscreen = "View.Fullscreen";
     public const string AlwaysOnTop = "View.AlwaysOnTop";
     public const string MinimalMode = "View.MinimalMode";
+    public const string TogglePlaylist = "View.TogglePlaylist";
+    public const string DetachPlaylist = "View.DetachPlaylist";
 
     // Playback
     public const string PlayPause = "Playback.PlayPause";
@@ -73,6 +77,8 @@ public static class ShortcutService
 
         // Advanced functions (grouped by section when Advanced is expanded)
         new(ShortcutIds.OpenFolder, "File", "Open Folder...", "", false),
+        new(ShortcutIds.OpenPlaylist, "File", "Open Playlist (.vip)...", "", false),
+        new(ShortcutIds.SavePlaylist, "File", "Save Playlist (.vip)...", "", false),
         new(ShortcutIds.Exit, "File", "Exit", "Alt+F4", false),
 
         new(ShortcutIds.Preferences, "Edit", "Preferences...", "Ctrl+,", false),
@@ -80,6 +86,8 @@ public static class ShortcutService
 
         new(ShortcutIds.AlwaysOnTop, "View", "Always on Top", "T", false),
         new(ShortcutIds.MinimalMode, "View", "Minimal Mode (Hide Menu)", "Ctrl+M", false),
+        new(ShortcutIds.TogglePlaylist, "View", "Show / Hide Playlist", "Ctrl+P", true),
+        new(ShortcutIds.DetachPlaylist, "View", "Attach / Detach Playlist", "", false),
 
         new(ShortcutIds.Stop, "Playback", "Stop Playback", "S", false),
         new(ShortcutIds.SpeedSlower, "Playback", "Speed 0.5x", "", false),

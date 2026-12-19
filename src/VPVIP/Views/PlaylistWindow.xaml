@@ -1,0 +1,12 @@
+<Window x:Class="VPVIP.Views.PlaylistWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Very Important Playlist — VPVIP"
+        Width="360"
+        Height="520"
+        MinWidth="280"
+        MinHeight="320"
+        Background="{StaticResource BgSurface}"
+        Foreground="{StaticResource TextPrimary}">
+    <ContentPresenter x:Name="PlaylistHost"/>
+</Window>

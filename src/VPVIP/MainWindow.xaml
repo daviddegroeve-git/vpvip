@@ -28,6 +28,8 @@
             <MenuItem Header="_File">
                 <MenuItem Header="_Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
                 <MenuItem Header="Open _Folder..." Click="OpenFolder_Click"/>
+                <MenuItem Header="Open _Playlist (.vip)..." Click="OpenPlaylist_Click"/>
+                <MenuItem Header="_Save Playlist (.vip)..." Click="SavePlaylist_Click"/>
                 <MenuItem x:Name="RecentFilesMenu" Header="_Recent Files"/>
                 <MenuItem Header="Open _Next in Folder" Click="NextFile_Click"/>
                 <Separator/>
@@ -43,6 +45,9 @@
                 <MenuItem x:Name="FullscreenMenuItem" Header="_Fullscreen" InputGestureText="F11" IsCheckable="True" Click="Fullscreen_Click"/>
                 <MenuItem x:Name="AlwaysOnTopMenuItem" Header="_Always on Top" IsCheckable="True" Click="AlwaysOnTop_Click"/>
                 <MenuItem x:Name="MinimalModeMenuItem" Header="_Minimal Mode (Hide Menu)" InputGestureText="Ctrl+M" IsCheckable="True" Click="MinimalMode_Click"/>
+                <Separator/>
+                <MenuItem x:Name="PlaylistMenuItem" Header="_Playlist" InputGestureText="Ctrl+P" IsCheckable="True" Click="TogglePlaylist_Click"/>
+                <MenuItem Header="_Attach / Detach Playlist" Click="DetachPlaylist_Click"/>
                 <MenuItem Header="Aspect _Ratio">
                     <MenuItem Header="Default" Click="AspectRatio_Click" Tag=""/>
                     <MenuItem Header="16:9" Click="AspectRatio_Click" Tag="16:9"/>
@@ -99,9 +104,15 @@
             </MenuItem>
         </Menu>
 
-        <!-- Video Surface -->
+        <!-- Video Surface + Attachable Playlist -->
         <Grid Grid.Row="1" Background="Black">
-            <vlc:VideoView x:Name="VideoView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition x:Name="PlaylistColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+
+            <vlc:VideoView x:Name="VideoView" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                 <Grid x:Name="VideoOverlayGrid"
                       Background="#121212"
                       Focusable="True"
@@ -135,6 +146,7 @@
                             </MenuItem>
                             <Separator/>
                             <MenuItem Header="Fullscreen" InputGestureText="F11 / Double-click" Click="Fullscreen_Click"/>
+                            <MenuItem Header="Playlist" InputGestureText="Ctrl+P" Click="TogglePlaylist_Click"/>
                             <MenuItem Header="Toggle Minimal Mode" InputGestureText="Ctrl+M" Click="ContextMinimalMode_Click"/>
                             <MenuItem Header="Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
                         </ContextMenu>
@@ -189,6 +201,10 @@
                     </Border>
                 </Grid>
             </vlc:VideoView>
+
+            <GridSplitter x:Name="PlaylistSplitter" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="{StaticResource BorderSubtle}" Visibility="Collapsed"/>
+            <ContentPresenter x:Name="DockedPlaylistHost" Grid.Column="2" Visibility="Collapsed"/>
         </Grid>
 
         <!-- End-of-Playback Mouse-Friendly Prompt -->
@@ -250,6 +266,7 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Content="📃 Playlist" Style="{StaticResource TransportButtonStyle}" Click="TogglePlaylist_Click" ToolTip="Show / Hide Playlist (Ctrl+P)"/>
                         <Button Content="💬 Subtitles" Style="{StaticResource TransportButtonStyle}" Click="SearchSubtitles_Click" ToolTip="Search &amp; download subtitles"/>
                         <Button x:Name="MuteBtn" Content="🔊" Style="{StaticResource TransportButtonStyle}" Click="Mute_Click" ToolTip="Mute (M)"/>
                         <Slider x:Name="VolumeSlider" Width="95" Minimum="0" Maximum="100" Value="80" VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged" ToolTip="Volume (Mouse Wheel)"/>

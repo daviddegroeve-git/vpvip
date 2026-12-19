@@ -66,6 +66,7 @@ public sealed class SettingsService
             Volume = settings.Volume,
             IsMuted = settings.IsMuted,
             RememberLastPosition = settings.RememberLastPosition,
+            PlaylistDetached = settings.PlaylistDetached,
             RecentFiles = settings.RecentFiles is null ? [] : [.. settings.RecentFiles],
             Shortcuts = settings.Shortcuts is null ? [] : new Dictionary<string, string>(settings.Shortcuts),
             LastPositions = settings.LastPositions is null ? [] : new Dictionary<string, long>(settings.LastPositions),
