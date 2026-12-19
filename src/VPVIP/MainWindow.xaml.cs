@@ -1079,9 +1079,35 @@ public partial class MainWindow : Window
         if (VideoOverlayGrid is not null)
             VideoOverlayGrid.Cursor = hidden ? Cursors.None : null;
         if (LeftSeekZone is not null)
+        {
             LeftSeekZone.Cursor = hidden ? Cursors.None : Cursors.Hand;
+            if (hidden)
+                AnimateSeekZoneOpacity(LeftSeekZone, 0);
+            else if (LeftSeekZone.IsMouseOver)
+                AnimateSeekZoneOpacity(LeftSeekZone, 1);
+        }
         if (RightSeekZone is not null)
+        {
             RightSeekZone.Cursor = hidden ? Cursors.None : Cursors.Hand;
+            if (hidden)
+                AnimateSeekZoneOpacity(RightSeekZone, 0);
+            else if (RightSeekZone.IsMouseOver)
+                AnimateSeekZoneOpacity(RightSeekZone, 1);
+        }
+    }
+
+    private static void AnimateSeekZoneOpacity(UIElement el, double targetOpacity)
+    {
+        var anim = new System.Windows.Media.Animation.DoubleAnimation(targetOpacity, TimeSpan.FromMilliseconds(140))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase
+            {
+                EasingMode = targetOpacity > 0
+                    ? System.Windows.Media.Animation.EasingMode.EaseIn
+                    : System.Windows.Media.Animation.EasingMode.EaseOut
+            }
+        };
+        el.BeginAnimation(OpacityProperty, anim);
     }
 
     private void VideoOverlayGrid_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -1095,22 +1121,13 @@ public partial class MainWindow : Window
     private void SeekZone_MouseEnter(object sender, MouseEventArgs e)
     {
         if (sender is UIElement el)
-        {
-            var anim = new System.Windows.Media.Animation.DoubleAnimation(1, TimeSpan.FromMilliseconds(140))
-            {
-                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn }
-            };
-            el.BeginAnimation(OpacityProperty, anim);
-        }
+            AnimateSeekZoneOpacity(el, 1);
     }
 
     private void SeekZone_MouseLeave(object sender, MouseEventArgs e)
     {
         if (sender is UIElement el)
-        {
-            var anim = new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromMilliseconds(160));
-            el.BeginAnimation(OpacityProperty, anim);
-        }
+            AnimateSeekZoneOpacity(el, 0);
     }
 
     private void LeftSeekZone_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
