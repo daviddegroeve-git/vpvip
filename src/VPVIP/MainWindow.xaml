@@ -67,6 +67,9 @@
                 <Separator/>
                 <MenuItem Header="Pre_vious File in Folder" Click="PrevFile_Click"/>
                 <MenuItem Header="_Next File in Folder" Click="NextFile_Click"/>
+                <Separator/>
+                <MenuItem Header="_Resume Last Position" InputGestureText="R" Click="ResumePosition_Click"/>
+                <MenuItem x:Name="RememberPositionMenuItem" Header="R_emember Last Position" IsCheckable="True" Click="RememberPositionToggle_Click"/>
             </MenuItem>
 
             <MenuItem Header="_Audio">
@@ -118,6 +121,7 @@
                             <Separator/>
                             <MenuItem Header="Previous File in Folder" Click="PrevFile_Click"/>
                             <MenuItem Header="Next File in Folder" Click="NextFile_Click"/>
+                            <MenuItem Header="Resume Last Position" InputGestureText="R" Click="ResumePosition_Click"/>
                             <Separator/>
                             <MenuItem Header="Mute" InputGestureText="M" Click="Mute_Click"/>
                             <MenuItem Header="Subtitles">
@@ -152,6 +156,26 @@
                             Visibility="Collapsed"
                             IsHitTestVisible="False">
                         <TextBlock x:Name="OsdText" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold"/>
+                    </Border>
+
+                    <!-- 5-Second Resume Last Position Prompt -->
+                    <Border x:Name="ResumePromptBanner"
+                            Background="#E618181B"
+                            BorderBrush="{StaticResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="20"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom"
+                            Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="ResumePromptText" Text="Resume from 00:00:00?" Foreground="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <Button Content="Resume" Style="{StaticResource PrimaryTransportButtonStyle}" Click="ResumePosition_Click" Margin="0,0,6,0"/>
+                            <Button Content="Never for file again" Style="{StaticResource TransportButtonStyle}" Click="NeverResumeThisFile_Click" Margin="0,0,4,0"/>
+                            <Button Content="Never show last positions again" Style="{StaticResource TransportButtonStyle}" Click="NeverResumeAnyFile_Click" Margin="0,0,4,0"/>
+                            <Button Content="✕" Style="{StaticResource TransportButtonStyle}" Click="DismissResumePrompt_Click" ToolTip="Dismiss"/>
+                        </StackPanel>
                     </Border>
 
                     <!-- Empty State Prompt -->

@@ -31,13 +31,17 @@ public partial class SettingsWindow : Window
             SeekStepSeconds = current.SeekStepSeconds,
             Volume = current.Volume,
             IsMuted = current.IsMuted,
+            RememberLastPosition = current.RememberLastPosition,
             RecentFiles = [.. current.RecentFiles],
-            Shortcuts = new Dictionary<string, string>(_workingShortcuts)
+            Shortcuts = new Dictionary<string, string>(_workingShortcuts),
+            LastPositions = current.LastPositions is null ? [] : new Dictionary<string, long>(current.LastPositions),
+            NeverAskResumeFiles = current.NeverAskResumeFiles is null ? [] : [.. current.NeverAskResumeFiles]
         };
 
         LanguageBox.Text = UpdatedSettings.PreferredSubtitleLanguage;
         ApiKeyBox.Text = UpdatedSettings.OpenSubtitlesApiKey;
         AutoFetchCheck.IsChecked = UpdatedSettings.AutoFetchSubtitles;
+        RememberPositionCheck.IsChecked = UpdatedSettings.RememberLastPosition;
         SeekStepBox.Text = UpdatedSettings.SeekStepSeconds.ToString();
 
         RebuildShortcutsList();
@@ -164,6 +168,14 @@ public partial class SettingsWindow : Window
         return grid;
     }
 
+    private void ClearPositions_Click(object sender, RoutedEventArgs e)
+    {
+        UpdatedSettings.LastPositions.Clear();
+        UpdatedSettings.NeverAskResumeFiles.Clear();
+        ClearPositionsBtn.Content = "Cleared!";
+        ClearPositionsBtn.IsEnabled = false;
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         UpdatedSettings.PreferredSubtitleLanguage = string.IsNullOrWhiteSpace(LanguageBox.Text)
@@ -171,6 +183,7 @@ public partial class SettingsWindow : Window
             : LanguageBox.Text.Trim().ToLowerInvariant();
         UpdatedSettings.OpenSubtitlesApiKey = ApiKeyBox.Text.Trim();
         UpdatedSettings.AutoFetchSubtitles = AutoFetchCheck.IsChecked == true;
+        UpdatedSettings.RememberLastPosition = RememberPositionCheck.IsChecked == true;
         if (int.TryParse(SeekStepBox.Text, out var step) && step > 0 && step <= 300)
             UpdatedSettings.SeekStepSeconds = step;
         UpdatedSettings.Shortcuts = new Dictionary<string, string>(_workingShortcuts);

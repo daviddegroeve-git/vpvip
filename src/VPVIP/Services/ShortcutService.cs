@@ -29,6 +29,9 @@ public static class ShortcutIds
     public const string SpeedNormal = "Playback.Speed1_0x";
     public const string SpeedFaster = "Playback.Speed1_5x";
     public const string Speed2x = "Playback.Speed2_0x";
+    public const string ResumeLastPosition = "Playback.ResumeLastPosition";
+    public const string NeverResumeThisFile = "Playback.NeverResumeThisFile";
+    public const string NeverResumeAnyFile = "Playback.NeverResumeAnyFile";
 
     // Audio
     public const string Mute = "Audio.Mute";
@@ -83,6 +86,9 @@ public static class ShortcutService
         new(ShortcutIds.SpeedNormal, "Playback", "Speed 1.0x (Normal)", "", false),
         new(ShortcutIds.SpeedFaster, "Playback", "Speed 1.5x", "", false),
         new(ShortcutIds.Speed2x, "Playback", "Speed 2.0x", "", false),
+        new(ShortcutIds.ResumeLastPosition, "Playback", "Resume Last Position", "R", false),
+        new(ShortcutIds.NeverResumeThisFile, "Playback", "Resume Prompt: Never for This File", "", false),
+        new(ShortcutIds.NeverResumeAnyFile, "Playback", "Resume Prompt: Never Show Again", "", false),
 
         new(ShortcutIds.SubtitleDelayEarlier, "Subtitles", "Subtitle Delay -500 ms (Earlier)", "", false),
         new(ShortcutIds.SubtitleDelayLater, "Subtitles", "Subtitle Delay +500 ms (Later)", "", false),

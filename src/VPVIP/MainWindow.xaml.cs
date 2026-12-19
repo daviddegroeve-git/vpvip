@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _overlayHideTimer;
     private readonly DispatcherTimer _osdTimer;
     private readonly DispatcherTimer _minimalMenuHideTimer;
+    private readonly DispatcherTimer _resumePromptTimer;
     private readonly string? _initialFile;
 
     private LibVLC? _libVlc;
@@ -33,6 +34,8 @@ public partial class MainWindow : Window
     private ResizeMode _savedResizeMode;
     private FullscreenOverlayWindow? _overlayWindow;
     private long _subtitleDelayUs;
+    private long? _pendingResumePositionMs;
+    private int _positionSaveTickCounter;
 
     public MainWindow(string? initialFile = null)
     {
@@ -73,6 +76,9 @@ public partial class MainWindow : Window
             }
         };
 
+        _resumePromptTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _resumePromptTimer.Tick += (_, _) => DismissResumePrompt();
+
         Loaded += MainWindow_Loaded;
     }
 
@@ -112,6 +118,7 @@ public partial class MainWindow : Window
         MuteBtn.Content = _settings.IsMuted ? "🔇" : "🔊";
         MuteMenuItem.IsChecked = _settings.IsMuted;
         AutoFetchSubtitlesMenuItem.IsChecked = _settings.AutoFetchSubtitles;
+        RememberPositionMenuItem.IsChecked = _settings.RememberLastPosition;
         RebuildRecentFilesMenu();
     }
 
@@ -120,8 +127,12 @@ public partial class MainWindow : Window
         if (_libVlc is null || _mediaPlayer is null || !File.Exists(filePath))
             return;
 
+        SaveCurrentPlaybackPosition();
+        DismissResumePrompt();
+
         _currentFilePath = filePath;
         _subtitleDelayUs = 0;
+        _positionSaveTickCounter = 0;
         EmptyStatePanel.Visibility = Visibility.Collapsed;
         EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
         Title = $"{Path.GetFileName(filePath)} — VPVIP";
@@ -134,6 +145,15 @@ public partial class MainWindow : Window
         UpdateAdjacentButtons();
         SetStatus($"Playing: {Path.GetFileName(filePath)}");
         OnMediaOpenedForSubtitles(filePath);
+
+        if (PlaybackPositionService.ShouldPromptResume(_settings, filePath, out var savedPosMs))
+        {
+            _pendingResumePositionMs = savedPosMs;
+            ResumePromptText.Text = $"Resume from {FormatTime(savedPosMs)}?";
+            ResumePromptBanner.Visibility = Visibility.Visible;
+            _resumePromptTimer.Stop();
+            _resumePromptTimer.Start();
+        }
     }
 
     partial void OnMediaOpenedForSubtitles(string filePath);
@@ -226,6 +246,12 @@ public partial class MainWindow : Window
         _uiTimer.Stop();
         PlayPauseBtn.Content = "▶ Play";
 
+        if (_currentFilePath is not null)
+        {
+            PlaybackPositionService.RecordPosition(_settings, _currentFilePath, 0, 0);
+            _ = _settingsService.SaveAsync(_settings);
+        }
+
         var nextFile = _currentFilePath is not null ? _folderNav.GetAdjacentVideoFile(_currentFilePath, +1) : null;
         if (nextFile is not null)
         {
@@ -259,6 +285,12 @@ public partial class MainWindow : Window
 
         PlayPauseBtn.Content = _mediaPlayer.IsPlaying ? "⏸ Pause" : "▶ Play";
 
+        if (_mediaPlayer.IsPlaying && ++_positionSaveTickCounter >= 20)
+        {
+            _positionSaveTickCounter = 0;
+            SaveCurrentPlaybackPosition();
+        }
+
         if (_isFullscreen && _overlayWindow is not null && _overlayWindow.IsVisible)
         {
             _overlayWindow.UpdateState(
@@ -287,9 +319,86 @@ public partial class MainWindow : Window
         }
 
         if (_mediaPlayer.IsPlaying)
+        {
             _mediaPlayer.Pause();
+            SaveCurrentPlaybackPosition();
+        }
         else
+        {
             _mediaPlayer.Play();
+        }
+    }
+
+    private void SaveCurrentPlaybackPosition()
+    {
+        if (!_settings.RememberLastPosition || _mediaPlayer is null || _currentFilePath is null)
+            return;
+
+        var lengthMs = _mediaPlayer.Length;
+        var timeMs = _mediaPlayer.Time;
+        if (lengthMs <= 0)
+            return;
+
+        PlaybackPositionService.RecordPosition(_settings, _currentFilePath, timeMs, lengthMs);
+        _ = _settingsService.SaveAsync(_settings);
+    }
+
+    private void ResumePosition_Click(object sender, RoutedEventArgs e) => ExecuteResumeLastPosition();
+    private void NeverResumeThisFile_Click(object sender, RoutedEventArgs e) => ExecuteNeverResumeThisFile();
+    private void NeverResumeAnyFile_Click(object sender, RoutedEventArgs e) => ExecuteNeverResumeAnyFile();
+    private void DismissResumePrompt_Click(object sender, RoutedEventArgs e) => DismissResumePrompt();
+
+    private void RememberPositionToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.RememberLastPosition = RememberPositionMenuItem.IsChecked;
+        _ = _settingsService.SaveAsync(_settings);
+    }
+
+    private void ExecuteResumeLastPosition()
+    {
+        if (_mediaPlayer is null || _currentFilePath is null)
+            return;
+
+        long targetMs = 0;
+        if (_pendingResumePositionMs.HasValue)
+            targetMs = _pendingResumePositionMs.Value;
+        else if (PlaybackPositionService.ShouldPromptResume(_settings, _currentFilePath, out var saved))
+            targetMs = saved;
+
+        if (targetMs > 0)
+        {
+            _mediaPlayer.Time = targetMs;
+            SetStatus($"Resumed at {FormatTime(targetMs)}");
+        }
+        DismissResumePrompt();
+    }
+
+    private void ExecuteNeverResumeThisFile()
+    {
+        if (_currentFilePath is not null)
+        {
+            PlaybackPositionService.MarkNeverForFile(_settings, _currentFilePath);
+            _ = _settingsService.SaveAsync(_settings);
+            SetStatus("Won't ask to resume this file again.");
+        }
+        DismissResumePrompt();
+    }
+
+    private void ExecuteNeverResumeAnyFile()
+    {
+        PlaybackPositionService.DisableResumePrompts(_settings);
+        RememberPositionMenuItem.IsChecked = false;
+        _ = _settingsService.SaveAsync(_settings);
+        SetStatus("Disabled resume last position prompts.");
+        DismissResumePrompt();
+    }
+
+    private void DismissResumePrompt()
+    {
+        _resumePromptTimer.Stop();
+        _pendingResumePositionMs = null;
+        if (ResumePromptBanner is not null)
+            ResumePromptBanner.Visibility = Visibility.Collapsed;
     }
 
     public void SeekRelativeSeconds(int direction)
@@ -527,6 +636,8 @@ public partial class MainWindow : Window
     private void PlayPause_Click(object sender, RoutedEventArgs e) => TogglePlayPause();
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
+        SaveCurrentPlaybackPosition();
+        DismissResumePrompt();
         CancelPendingSubtitles();
         _mediaPlayer?.Stop();
         _uiTimer.Stop();
@@ -733,6 +844,9 @@ public partial class MainWindow : Window
             case ShortcutIds.SpeedNormal: SetPlaybackRate(1.0f); break;
             case ShortcutIds.SpeedFaster: SetPlaybackRate(1.5f); break;
             case ShortcutIds.Speed2x: SetPlaybackRate(2.0f); break;
+            case ShortcutIds.ResumeLastPosition: ExecuteResumeLastPosition(); break;
+            case ShortcutIds.NeverResumeThisFile: ExecuteNeverResumeThisFile(); break;
+            case ShortcutIds.NeverResumeAnyFile: ExecuteNeverResumeAnyFile(); break;
             case ShortcutIds.Mute: ToggleMute(); break;
             case ShortcutIds.VolumeUp: SetVolume(_settings.Volume + 5); break;
             case ShortcutIds.VolumeDown: SetVolume(_settings.Volume - 5); break;
@@ -769,6 +883,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        SaveCurrentPlaybackPosition();
+        _resumePromptTimer.Stop();
         CancelPendingSubtitles();
         _uiTimer.Stop();
         _overlayHideTimer.Stop();

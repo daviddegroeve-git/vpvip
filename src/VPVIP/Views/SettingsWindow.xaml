@@ -67,12 +67,16 @@
                             <Run Text=" (optional if you only use embedded or local subtitle files)."/>
                         </TextBlock>
 
-                        <CheckBox x:Name="AutoFetchCheck" Content="Automatically search &amp; download subtitles when none are found locally" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,16"/>
+                        <CheckBox x:Name="AutoFetchCheck" Content="Automatically search &amp; download subtitles when none are found locally" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
 
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox x:Name="RememberPositionCheck" Content="Remember last playback position for each file" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,16">
                             <TextBlock Text="Seek step (seconds):" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <TextBox x:Name="SeekStepBox" Width="64" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,4"/>
                         </StackPanel>
+
+                        <Button x:Name="ClearPositionsBtn" Content="Clear Saved Positions &amp; Ignored Files" Style="{StaticResource TransportButtonStyle}" HorizontalAlignment="Left" Click="ClearPositions_Click"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

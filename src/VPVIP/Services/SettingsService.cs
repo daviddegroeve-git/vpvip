@@ -43,6 +43,8 @@ public sealed class SettingsService
             settings.OpenSubtitlesApiKey ??= string.Empty;
             settings.RecentFiles ??= [];
             settings.Shortcuts ??= [];
+            settings.LastPositions ??= [];
+            settings.NeverAskResumeFiles ??= [];
             if (settings.SeekStepSeconds <= 0)
                 settings.SeekStepSeconds = 10;
             return settings;
@@ -63,8 +65,11 @@ public sealed class SettingsService
             SeekStepSeconds = settings.SeekStepSeconds,
             Volume = settings.Volume,
             IsMuted = settings.IsMuted,
+            RememberLastPosition = settings.RememberLastPosition,
             RecentFiles = settings.RecentFiles is null ? [] : [.. settings.RecentFiles],
-            Shortcuts = settings.Shortcuts is null ? [] : new Dictionary<string, string>(settings.Shortcuts)
+            Shortcuts = settings.Shortcuts is null ? [] : new Dictionary<string, string>(settings.Shortcuts),
+            LastPositions = settings.LastPositions is null ? [] : new Dictionary<string, long>(settings.LastPositions),
+            NeverAskResumeFiles = settings.NeverAskResumeFiles is null ? [] : [.. settings.NeverAskResumeFiles]
         };
 
         await _saveLock.WaitAsync(ct).ConfigureAwait(false);
