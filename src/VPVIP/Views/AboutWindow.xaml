@@ -1,0 +1,43 @@
+<Window x:Class="VPVIP.Views.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About VPVIP"
+        Icon="pack://application:,,,/Assets/vpvip.ico"
+        Width="400"
+        Height="300"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BgPrimary}"
+        Foreground="{StaticResource TextPrimary}"
+        BorderBrush="{StaticResource BorderSubtle}"
+        BorderThickness="1">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Height="32">
+            <Grid>
+                <TextBlock Text="About VPVIP" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"/>
+                <Button Content="✕" Style="{StaticResource ChromeCloseButtonStyle}" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click" ToolTip="Close"/>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="1" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Image Source="pack://application:,,,/Assets/vpvip.png"
+                   Width="84" Height="84"
+                   Stretch="Uniform"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,12"/>
+            <TextBlock Text="VPVIP" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{StaticResource TextPrimary}"/>
+            <TextBlock Text="Video Player Very Important Playlists" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}" Margin="0,2,0,10"/>
+            <TextBlock Text="Powered by LibVLCSharp &amp; OpenSubtitles" FontSize="12" HorizontalAlignment="Center" Foreground="{StaticResource TextMuted}" Margin="0,0,0,18"/>
+            <Button Content="Close" Style="{StaticResource PrimaryTransportButtonStyle}" Width="90" HorizontalAlignment="Center" Click="Close_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

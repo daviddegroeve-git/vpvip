@@ -1001,8 +1001,11 @@ public partial class MainWindow : Window
         SetStatus($"Subtitle delay: {_subtitleDelayUs / 1000} ms");
     }
 
-    private void About_Click(object sender, RoutedEventArgs e) =>
-        MessageBox.Show(this, "VPVIP — Minimalistic Windows Video Player\nPowered by LibVLCSharp & OpenSubtitles.", "About VPVIP", MessageBoxButton.OK, MessageBoxImage.Information);
+    private void About_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new AboutWindow { Owner = this };
+        dlg.ShowDialog();
+    }
 
     private void DismissEndBanner_Click(object sender, RoutedEventArgs e) => EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
 
