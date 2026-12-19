@@ -1,23 +1,588 @@
-﻿using System.Text;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using System.Windows.Threading;
+using LibVLCSharp.Shared;
+using Microsoft.Win32;
+using VPVIP.Models;
+using VPVIP.Services;
+using VPVIP.Views;
 
 namespace VPVIP;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly SettingsService _settingsService = new();
+    private readonly FolderNavigationService _folderNav = new();
+    private readonly DispatcherTimer _uiTimer;
+    private readonly DispatcherTimer _overlayHideTimer;
+    private readonly string? _initialFile;
+
+    private LibVLC? _libVlc;
+    private LibVLCSharp.Shared.MediaPlayer? _mediaPlayer;
+    private AppSettings _settings = new();
+    private string? _currentFilePath;
+    private bool _isDraggingSeek;
+    private bool _suppressVolumeEvent;
+    private bool _isFullscreen;
+    private WindowState _savedWindowState;
+    private WindowStyle _savedWindowStyle;
+    private ResizeMode _savedResizeMode;
+    private FullscreenOverlayWindow? _overlayWindow;
+    private long _subtitleDelayUs;
+
+    public MainWindow(string? initialFile = null)
     {
         InitializeComponent();
+        _initialFile = initialFile;
+
+        _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _uiTimer.Tick += UiTimer_Tick;
+
+        _overlayHideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+        _overlayHideTimer.Tick += (_, _) =>
+        {
+            _overlayHideTimer.Stop();
+            if (_isFullscreen && _overlayWindow is not null && !_overlayWindow.IsMouseOver)
+                _overlayWindow.Hide();
+        };
+
+        Loaded += MainWindow_Loaded;
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        Core.Initialize();
+        _libVlc = new LibVLC("--no-video-title-show");
+        _mediaPlayer = new LibVLCSharp.Shared.MediaPlayer(_libVlc);
+        VideoView.MediaPlayer = _mediaPlayer;
+
+        _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(OnPlaybackEnded);
+        _mediaPlayer.Playing += (_, _) => Dispatcher.BeginInvoke(RefreshTrackMenus);
+
+        _settings = await _settingsService.LoadAsync();
+        ApplySettingsToUi();
+
+        if (!string.IsNullOrWhiteSpace(_initialFile) && File.Exists(_initialFile))
+            OpenMedia(_initialFile);
+    }
+
+    private void ApplySettingsToUi()
+    {
+        _suppressVolumeEvent = true;
+        VolumeSlider.Value = Math.Clamp(_settings.Volume, 0, 100);
+        _suppressVolumeEvent = false;
+
+        if (_mediaPlayer is not null)
+        {
+            _mediaPlayer.Volume = Math.Clamp(_settings.Volume, 0, 100);
+            _mediaPlayer.Mute = _settings.IsMuted;
+        }
+
+        MuteBtn.Content = _settings.IsMuted ? "🔇" : "🔊";
+        MuteMenuItem.IsChecked = _settings.IsMuted;
+        AutoFetchSubtitlesMenuItem.IsChecked = _settings.AutoFetchSubtitles;
+        RebuildRecentFilesMenu();
+    }
+
+    public void OpenMedia(string filePath)
+    {
+        if (_libVlc is null || _mediaPlayer is null || !File.Exists(filePath))
+            return;
+
+        _currentFilePath = filePath;
+        _subtitleDelayUs = 0;
+        EmptyStatePanel.Visibility = Visibility.Collapsed;
+        EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
+        Title = $"{Path.GetFileName(filePath)} — VPVIP";
+
+        using var media = new Media(_libVlc, filePath, FromType.FromPath);
+        _mediaPlayer.Play(media);
+        _uiTimer.Start();
+
+        UpdateRecentFiles(filePath);
+        UpdateAdjacentButtons();
+        SetStatus($"Playing: {Path.GetFileName(filePath)}");
+        OnMediaOpenedForSubtitles(filePath);
+    }
+
+    partial void OnMediaOpenedForSubtitles(string filePath);
+
+    private void UpdateAdjacentButtons()
+    {
+        var hasPrev = _currentFilePath is not null && _folderNav.GetAdjacentVideoFile(_currentFilePath, -1) is not null;
+        var hasNext = _currentFilePath is not null && _folderNav.GetAdjacentVideoFile(_currentFilePath, +1) is not null;
+        PrevFileBtn.IsEnabled = hasPrev;
+        NextFileBtn.IsEnabled = hasNext;
+    }
+
+    private void UpdateRecentFiles(string filePath)
+    {
+        _settings.RecentFiles.RemoveAll(f => string.Equals(f, filePath, StringComparison.OrdinalIgnoreCase));
+        _settings.RecentFiles.Insert(0, filePath);
+        if (_settings.RecentFiles.Count > 10)
+            _settings.RecentFiles.RemoveRange(10, _settings.RecentFiles.Count - 10);
+        RebuildRecentFilesMenu();
+        _ = _settingsService.SaveAsync(_settings);
+    }
+
+    private void RebuildRecentFilesMenu()
+    {
+        RecentFilesMenu.Items.Clear();
+        if (_settings.RecentFiles.Count == 0)
+        {
+            RecentFilesMenu.Items.Add(new MenuItem { Header = "(Empty)", IsEnabled = false });
+            return;
+        }
+
+        foreach (var path in _settings.RecentFiles)
+        {
+            var item = new MenuItem { Header = Path.GetFileName(path), ToolTip = path, Tag = path };
+            item.Click += (_, _) => OpenMedia(path);
+            RecentFilesMenu.Items.Add(item);
+        }
+    }
+
+    private void RefreshTrackMenus()
+    {
+        if (_mediaPlayer is null)
+            return;
+
+        AudioTracksMenu.Items.Clear();
+        foreach (var track in _mediaPlayer.AudioTrackDescription)
+        {
+            var item = new MenuItem
+            {
+                Header = track.Name ?? $"Track {track.Id}",
+                IsCheckable = true,
+                IsChecked = track.Id == _mediaPlayer.AudioTrack,
+                Tag = track.Id
+            };
+            item.Click += (s, _) =>
+            {
+                if (s is MenuItem mi && mi.Tag is int id)
+                {
+                    _mediaPlayer.SetAudioTrack(id);
+                    RefreshTrackMenus();
+                }
+            };
+            AudioTracksMenu.Items.Add(item);
+        }
+
+        SubtitleTracksMenu.Items.Clear();
+        foreach (var track in _mediaPlayer.SpuDescription)
+        {
+            var item = new MenuItem
+            {
+                Header = track.Name ?? $"Track {track.Id}",
+                IsCheckable = true,
+                IsChecked = track.Id == _mediaPlayer.Spu,
+                Tag = track.Id
+            };
+            item.Click += (s, _) =>
+            {
+                if (s is MenuItem mi && mi.Tag is int id)
+                {
+                    _mediaPlayer.SetSpu(id);
+                    RefreshTrackMenus();
+                }
+            };
+            SubtitleTracksMenu.Items.Add(item);
+        }
+    }
+
+    private void OnPlaybackEnded()
+    {
+        _uiTimer.Stop();
+        PlayPauseBtn.Content = "▶ Play";
+
+        var nextFile = _currentFilePath is not null ? _folderNav.GetAdjacentVideoFile(_currentFilePath, +1) : null;
+        if (nextFile is not null)
+        {
+            EndOfPlaybackText.Text = $"Finished. Next in folder: {Path.GetFileName(nextFile)}";
+            PlayNextEndBtn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            EndOfPlaybackText.Text = "Playback finished.";
+            PlayNextEndBtn.Visibility = Visibility.Collapsed;
+        }
+
+        EndOfPlaybackBanner.Visibility = Visibility.Visible;
+    }
+
+    private void UiTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_mediaPlayer is null)
+            return;
+
+        var lengthMs = _mediaPlayer.Length;
+        var timeMs = Math.Max(0, _mediaPlayer.Time);
+        var elapsed = FormatTime(timeMs);
+        var total = FormatTime(Math.Max(0, lengthMs));
+        var ratio = lengthMs > 0 ? Math.Clamp((double)timeMs / lengthMs, 0, 1) : 0;
+
+        ElapsedTimeText.Text = elapsed;
+        TotalTimeText.Text = total;
+        if (!_isDraggingSeek)
+            SeekSlider.Value = ratio * SeekSlider.Maximum;
+
+        PlayPauseBtn.Content = _mediaPlayer.IsPlaying ? "⏸ Pause" : "▶ Play";
+
+        if (_isFullscreen && _overlayWindow is not null && _overlayWindow.IsVisible)
+        {
+            _overlayWindow.UpdateState(
+                elapsed, total, ratio, _mediaPlayer.IsPlaying,
+                (int)VolumeSlider.Value, _mediaPlayer.Mute, StatusText.Text);
+        }
+    }
+
+    private static string FormatTime(long ms)
+    {
+        var ts = TimeSpan.FromMilliseconds(ms);
+        return ts.TotalHours >= 1
+            ? $"{(int)ts.TotalHours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}"
+            : $"00:{ts.Minutes:D2}:{ts.Seconds:D2}";
+    }
+
+    public void TogglePlayPause()
+    {
+        if (_mediaPlayer is null || _currentFilePath is null)
+            return;
+
+        if (_mediaPlayer.State == VLCState.Ended)
+        {
+            OpenMedia(_currentFilePath);
+            return;
+        }
+
+        if (_mediaPlayer.IsPlaying)
+            _mediaPlayer.Pause();
+        else
+            _mediaPlayer.Play();
+    }
+
+    public void SeekRelativeSeconds(int direction)
+    {
+        if (_mediaPlayer is null || _mediaPlayer.Length <= 0)
+            return;
+
+        var deltaMs = direction * Math.Max(1, _settings.SeekStepSeconds) * 1000L;
+        var target = Math.Clamp(_mediaPlayer.Time + deltaMs, 0, _mediaPlayer.Length);
+        _mediaPlayer.Time = target;
+        SetStatus(direction < 0 ? $"Rewind {_settings.SeekStepSeconds}s" : $"Forward {_settings.SeekStepSeconds}s");
+    }
+
+    public void SeekToRatio(double ratio)
+    {
+        if (_mediaPlayer is null || _mediaPlayer.Length <= 0)
+            return;
+        _mediaPlayer.Time = (long)(Math.Clamp(ratio, 0, 1) * _mediaPlayer.Length);
+    }
+
+    public void SetVolume(int volume)
+    {
+        var clamped = Math.Clamp(volume, 0, 100);
+        _settings.Volume = clamped;
+        if (_mediaPlayer is not null)
+            _mediaPlayer.Volume = clamped;
+
+        _suppressVolumeEvent = true;
+        VolumeSlider.Value = clamped;
+        _suppressVolumeEvent = false;
+
+        SetStatus($"Volume: {clamped}%");
+        _ = _settingsService.SaveAsync(_settings);
+    }
+
+    public void ToggleMute()
+    {
+        if (_mediaPlayer is null)
+            return;
+        _mediaPlayer.Mute = !_mediaPlayer.Mute;
+        _settings.IsMuted = _mediaPlayer.Mute;
+        MuteBtn.Content = _mediaPlayer.Mute ? "🔇" : "🔊";
+        MuteMenuItem.IsChecked = _mediaPlayer.Mute;
+        SetStatus(_mediaPlayer.Mute ? "Muted" : $"Volume: {_settings.Volume}%");
+        _ = _settingsService.SaveAsync(_settings);
+    }
+
+    public void PlayNextInFolder()
+    {
+        if (_currentFilePath is null)
+            return;
+        var next = _folderNav.GetAdjacentVideoFile(_currentFilePath, +1);
+        if (next is not null)
+            OpenMedia(next);
+        else
+            SetStatus("No next video in folder.");
+    }
+
+    public void PlayPreviousInFolder()
+    {
+        if (_currentFilePath is null)
+            return;
+        var prev = _folderNav.GetAdjacentVideoFile(_currentFilePath, -1);
+        if (prev is not null)
+            OpenMedia(prev);
+        else
+            SetStatus("No previous video in folder.");
+    }
+
+    public void ToggleFullscreen()
+    {
+        if (!_isFullscreen)
+        {
+            _savedWindowState = WindowState;
+            _savedWindowStyle = WindowStyle;
+            _savedResizeMode = ResizeMode;
+
+            TopMenuBar.Visibility = Visibility.Collapsed;
+            BottomControlBar.Visibility = Visibility.Collapsed;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            WindowState = WindowState.Maximized;
+            _isFullscreen = true;
+            FullscreenMenuItem.IsChecked = true;
+
+            _overlayWindow ??= new FullscreenOverlayWindow(this) { Owner = this };
+            PositionOverlay();
+            _overlayWindow.Show();
+            _overlayHideTimer.Start();
+        }
+        else
+        {
+            _overlayHideTimer.Stop();
+            _overlayWindow?.Hide();
+
+            WindowStyle = _savedWindowStyle;
+            ResizeMode = _savedResizeMode;
+            WindowState = _savedWindowState;
+            TopMenuBar.Visibility = MinimalModeMenuItem.IsChecked ? Visibility.Collapsed : Visibility.Visible;
+            BottomControlBar.Visibility = Visibility.Visible;
+            _isFullscreen = false;
+            FullscreenMenuItem.IsChecked = false;
+        }
+    }
+
+    private void PositionOverlay()
+    {
+        if (_overlayWindow is null)
+            return;
+        _overlayWindow.Left = Left;
+        _overlayWindow.Width = ActualWidth;
+        _overlayWindow.Top = Top + ActualHeight - _overlayWindow.Height;
+    }
+
+    public void SetStatus(string message) => StatusText.Text = message;
+
+    private void OpenFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Open Video File",
+            Filter = "Video Files|*.mkv;*.mp4;*.avi;*.mov;*.wmv;*.webm;*.flv;*.m4v;*.ts;*.mpg;*.mpeg|All Files|*.*"
+        };
+        if (dlg.ShowDialog(this) == true)
+            OpenMedia(dlg.FileName);
+    }
+
+    private void OpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = "Select Video Folder" };
+        if (dlg.ShowDialog(this) != true)
+            return;
+
+        var first = Directory.EnumerateFiles(dlg.FolderName)
+            .Where(f => FolderNavigationService.SupportedVideoExtensions.Contains(Path.GetExtension(f)))
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault();
+
+        if (first is not null)
+            OpenMedia(first);
+        else
+            SetStatus("No supported video files found in folder.");
+    }
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+    private void CopyTimestamp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mediaPlayer is not null)
+            Clipboard.SetText(FormatTime(Math.Max(0, _mediaPlayer.Time)));
+    }
+
+    private void Fullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+    private void AlwaysOnTop_Click(object sender, RoutedEventArgs e) => Topmost = AlwaysOnTopMenuItem.IsChecked;
+    private void MinimalMode_Click(object sender, RoutedEventArgs e) =>
+        TopMenuBar.Visibility = MinimalModeMenuItem.IsChecked ? Visibility.Collapsed : Visibility.Visible;
+
+    private void AspectRatio_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mediaPlayer is not null && sender is MenuItem mi)
+            _mediaPlayer.AspectRatio = mi.Tag?.ToString();
+    }
+
+    private void PlayPause_Click(object sender, RoutedEventArgs e) => TogglePlayPause();
+    private void Stop_Click(object sender, RoutedEventArgs e)
+    {
+        _mediaPlayer?.Stop();
+        _uiTimer.Stop();
+        PlayPauseBtn.Content = "▶ Play";
+        ElapsedTimeText.Text = "00:00:00";
+        SeekSlider.Value = 0;
+    }
+
+    private void Rewind_Click(object sender, RoutedEventArgs e) => SeekRelativeSeconds(-1);
+    private void Forward_Click(object sender, RoutedEventArgs e) => SeekRelativeSeconds(+1);
+    private void PrevFile_Click(object sender, RoutedEventArgs e) => PlayPreviousInFolder();
+    private void NextFile_Click(object sender, RoutedEventArgs e) => PlayNextInFolder();
+    private void Mute_Click(object sender, RoutedEventArgs e) => ToggleMute();
+    private void VolumeUp_Click(object sender, RoutedEventArgs e) => SetVolume(_settings.Volume + 5);
+    private void VolumeDown_Click(object sender, RoutedEventArgs e) => SetVolume(_settings.Volume - 5);
+
+    private void Speed_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mediaPlayer is not null && sender is MenuItem mi && float.TryParse(mi.Tag?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var rate))
+        {
+            _mediaPlayer.SetRate(rate);
+            SetStatus($"Speed: {rate}x");
+        }
+    }
+
+    private void LoadSubtitleFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mediaPlayer is null || _currentFilePath is null)
+            return;
+
+        var dlg = new OpenFileDialog
+        {
+            Title = "Load Subtitle File",
+            Filter = "Subtitle Files|*.srt;*.ass;*.ssa;*.vtt;*.sub|All Files|*.*"
+        };
+        if (dlg.ShowDialog(this) == true)
+            AttachSubtitleFile(dlg.FileName);
+    }
+
+    public void AttachSubtitleFile(string subtitlePath)
+    {
+        if (_mediaPlayer is null || !File.Exists(subtitlePath))
+            return;
+
+        _mediaPlayer.AddSlave(MediaSlaveType.Subtitle, new Uri(subtitlePath).AbsoluteUri, true);
+        SetStatus($"Subtitles loaded: {Path.GetFileName(subtitlePath)}");
+        Dispatcher.BeginInvoke(RefreshTrackMenus);
+    }
+
+    private void AutoFetchToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.AutoFetchSubtitles = AutoFetchSubtitlesMenuItem.IsChecked;
+        _ = _settingsService.SaveAsync(_settings);
+    }
+
+    private void SubtitleDelay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mediaPlayer is null || sender is not MenuItem mi || !long.TryParse(mi.Tag?.ToString(), out var deltaMs))
+            return;
+
+        _subtitleDelayUs = deltaMs == 0 ? 0 : _subtitleDelayUs + (deltaMs * 1000);
+        _mediaPlayer.SetSpuDelay(_subtitleDelayUs);
+        SetStatus($"Subtitle delay: {_subtitleDelayUs / 1000} ms");
+    }
+
+    private void About_Click(object sender, RoutedEventArgs e) =>
+        MessageBox.Show(this, "VPVIP — Minimalistic Windows Video Player\nPowered by LibVLCSharp & OpenSubtitles.", "About VPVIP", MessageBoxButton.OK, MessageBoxImage.Information);
+
+    private void DismissEndBanner_Click(object sender, RoutedEventArgs e) => EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
+
+    private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_suppressVolumeEvent)
+            SetVolume((int)Math.Round(e.NewValue));
+    }
+
+    private void SeekSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => _isDraggingSeek = true;
+
+    private void SeekSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _isDraggingSeek = false;
+        if (SeekSlider.Maximum > 0)
+            SeekToRatio(SeekSlider.Value / SeekSlider.Maximum);
+    }
+
+    private void VideoSurface_MouseWheel(object sender, MouseWheelEventArgs e) =>
+        SetVolume(_settings.Volume + (e.Delta > 0 ? 5 : -5));
+
+    private void VideoSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+            ToggleFullscreen();
+    }
+
+    private void Window_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_isFullscreen && _overlayWindow is not null)
+        {
+            PositionOverlay();
+            if (!_overlayWindow.IsVisible)
+                _overlayWindow.Show();
+            _overlayHideTimer.Stop();
+            _overlayHideTimer.Start();
+        }
+    }
+
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0)
+            return;
+
+        var first = files[0];
+        var ext = Path.GetExtension(first);
+        if (LocalSubtitleFinder.SupportedSubtitleExtensions.Contains(ext))
+            AttachSubtitleFile(first);
+        else if (FolderNavigationService.SupportedVideoExtensions.Contains(ext))
+            OpenMedia(first);
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Space) { TogglePlayPause(); e.Handled = true; }
+        else if (e.Key == Key.Left) { SeekRelativeSeconds(-1); e.Handled = true; }
+        else if (e.Key == Key.Right) { SeekRelativeSeconds(+1); e.Handled = true; }
+        else if (e.Key == Key.Up) { SetVolume(_settings.Volume + 5); e.Handled = true; }
+        else if (e.Key == Key.Down) { SetVolume(_settings.Volume - 5); e.Handled = true; }
+        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.None) { ToggleMute(); e.Handled = true; }
+        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.Control) { MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked; MinimalMode_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.F11) { ToggleFullscreen(); e.Handled = true; }
+        else if (e.Key == Key.Escape && _isFullscreen) { ToggleFullscreen(); e.Handled = true; }
+        else if (e.Key == Key.O && Keyboard.Modifiers == ModifierKeys.Control) { OpenFile_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { LoadSubtitleFile_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.S && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { SearchSubtitles_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { Preferences_Click(sender, e); e.Handled = true; }
+    }
+
+    private void Preferences_Click(object sender, RoutedEventArgs e) => OnPreferencesRequested();
+    private void SearchSubtitles_Click(object sender, RoutedEventArgs e) => OnSearchSubtitlesRequested();
+    private void Shortcuts_Click(object sender, RoutedEventArgs e) => OnShortcutsRequested();
+
+    partial void OnPreferencesRequested();
+    partial void OnSearchSubtitlesRequested();
+    partial void OnShortcutsRequested();
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _uiTimer.Stop();
+        _overlayHideTimer.Stop();
+        _overlayWindow?.Close();
+        _mediaPlayer?.Stop();
+        _mediaPlayer?.Dispose();
+        _libVlc?.Dispose();
+        base.OnClosed(e);
     }
 }

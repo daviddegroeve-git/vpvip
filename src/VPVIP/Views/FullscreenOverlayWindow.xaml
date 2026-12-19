@@ -1,0 +1,61 @@
+<Window x:Class="VPVIP.Views.FullscreenOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        Height="92">
+    <Border Background="#E618181B"
+            BorderBrush="#323238"
+            BorderThickness="1"
+            CornerRadius="10"
+            Margin="40,0,40,16"
+            Padding="14,8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ElapsedText" Grid.Column="0" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Slider x:Name="OverlaySeekSlider" Grid.Column="1" Minimum="0" Maximum="1000" VerticalAlignment="Center"
+                        PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
+                        PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"/>
+                <TextBlock x:Name="TotalText" Grid.Column="2" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="StatusText" Grid.Column="0" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="⏮ Prev" Style="{StaticResource TransportButtonStyle}" Click="Prev_Click"/>
+                    <Button Content="↺ -10s" Style="{StaticResource TransportButtonStyle}" Click="Rewind_Click"/>
+                    <Button x:Name="PlayPauseBtn" Content="▶ Play" Style="{StaticResource PrimaryTransportButtonStyle}" Click="PlayPause_Click"/>
+                    <Button Content="↻ +10s" Style="{StaticResource TransportButtonStyle}" Click="Forward_Click"/>
+                    <Button Content="⏭ Next" Style="{StaticResource TransportButtonStyle}" Click="Next_Click"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="MuteBtn" Content="🔊" Style="{StaticResource TransportButtonStyle}" Click="Mute_Click"/>
+                    <Slider x:Name="OverlayVolumeSlider" Width="90" Minimum="0" Maximum="100" VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged"/>
+                    <Button Content="⛶ Exit" Style="{StaticResource TransportButtonStyle}" Click="ExitFullscreen_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
