@@ -96,6 +96,7 @@
                 <Separator/>
                 <MenuItem Header="_Resume Last Position" InputGestureText="R" Click="ResumePosition_Click"/>
                 <MenuItem x:Name="RememberPositionMenuItem" Header="R_emember Last Position" IsCheckable="True" Click="RememberPositionToggle_Click"/>
+                <MenuItem x:Name="ContinuousPlayMenuItem" Header="_Continuous Play (Auto-Next)" IsCheckable="True" Click="ContinuousPlayToggle_Click"/>
             </MenuItem>
 
             <MenuItem Header="_Audio">

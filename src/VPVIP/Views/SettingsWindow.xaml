@@ -85,6 +85,8 @@
 
                         <CheckBox x:Name="RememberPositionCheck" Content="Remember last playback position for each file" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
 
+                        <CheckBox x:Name="AutoPlayNextCheck" Content="Continuous play (automatically play next file when finished)" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+
                         <CheckBox x:Name="PlaylistDetachedCheck" Content="Detach playlist into a separate window by default" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,16">

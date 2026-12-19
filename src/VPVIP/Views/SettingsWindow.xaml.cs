@@ -34,6 +34,7 @@ public partial class SettingsWindow : Window
             Volume = current.Volume,
             IsMuted = current.IsMuted,
             RememberLastPosition = current.RememberLastPosition,
+            AutoPlayNext = current.AutoPlayNext,
             PlaylistDetached = current.PlaylistDetached,
             RecentFiles = [.. current.RecentFiles],
             Shortcuts = new Dictionary<string, string>(_workingShortcuts),
@@ -47,6 +48,7 @@ public partial class SettingsWindow : Window
         ApiKeyBox.Text = UpdatedSettings.OpenSubtitlesApiKey;
         AutoFetchCheck.IsChecked = UpdatedSettings.AutoFetchSubtitles;
         RememberPositionCheck.IsChecked = UpdatedSettings.RememberLastPosition;
+        AutoPlayNextCheck.IsChecked = UpdatedSettings.AutoPlayNext;
         PlaylistDetachedCheck.IsChecked = UpdatedSettings.PlaylistDetached;
         SeekStepBox.Text = UpdatedSettings.SeekStepSeconds.ToString();
 
@@ -192,6 +194,7 @@ public partial class SettingsWindow : Window
         UpdatedSettings.OpenSubtitlesApiKey = ApiKeyBox.Text.Trim();
         UpdatedSettings.AutoFetchSubtitles = AutoFetchCheck.IsChecked == true;
         UpdatedSettings.RememberLastPosition = RememberPositionCheck.IsChecked == true;
+        UpdatedSettings.AutoPlayNext = AutoPlayNextCheck.IsChecked == true;
         UpdatedSettings.PlaylistDetached = PlaylistDetachedCheck.IsChecked == true;
         if (int.TryParse(SeekStepBox.Text, out var step) && step > 0 && step <= 300)
             UpdatedSettings.SeekStepSeconds = step;

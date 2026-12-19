@@ -43,6 +43,7 @@
             <Button Content="Save .vip" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="SaveVip_Click"/>
             <Button Content="Remove" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="RemoveSelected_Click"/>
             <Button Content="Clear" Style="{StaticResource TransportButtonStyle}" Padding="8,4" FontSize="12" Click="Clear_Click"/>
+            <Button x:Name="ContinuousPlayBtn" Content="↻ Continuous: On" Style="{StaticResource PrimaryTransportButtonStyle}" Padding="8,4" FontSize="12" Click="ContinuousPlay_Click" ToolTip="Automatically play the next file when current finishes"/>
         </WrapPanel>
 
         <!-- Playlist Items -->

@@ -155,6 +155,8 @@ public partial class MainWindow : Window
                 _fullscreenPlaylistHideTimer.Start();
         };
         _playlistControl.SetDetachedState(_settings.PlaylistDetached);
+        _playlistControl.SetContinuousPlay(_settings.AutoPlayNext);
+        _playlistControl.ContinuousPlayToggled += enabled => SetContinuousPlay(enabled);
         if (!_settings.PlaylistDetached)
             DockedPlaylistHost.Content = _playlistControl;
     }
@@ -175,6 +177,8 @@ public partial class MainWindow : Window
         MuteMenuItem.IsChecked = _settings.IsMuted;
         AutoFetchSubtitlesMenuItem.IsChecked = _settings.AutoFetchSubtitles;
         RememberPositionMenuItem.IsChecked = _settings.RememberLastPosition;
+        ContinuousPlayMenuItem.IsChecked = _settings.AutoPlayNext;
+        _playlistControl?.SetContinuousPlay(_settings.AutoPlayNext);
         UpdateSeekZonesState(_currentFilePath is not null);
         RebuildRecentFilesMenu();
     }
@@ -340,7 +344,12 @@ public partial class MainWindow : Window
         var nextFile = GetAdjacentTarget(+1);
         if (nextFile is not null)
         {
-            EndOfPlaybackText.Text = $"Finished. Next in folder: {Path.GetFileName(nextFile)}";
+            if (_settings.AutoPlayNext)
+            {
+                OpenMedia(nextFile);
+                return;
+            }
+            EndOfPlaybackText.Text = $"Finished. Next: {Path.GetFileName(nextFile)}";
             PlayNextEndBtn.Visibility = Visibility.Visible;
         }
         else
@@ -350,6 +359,18 @@ public partial class MainWindow : Window
         }
 
         EndOfPlaybackBanner.Visibility = Visibility.Visible;
+    }
+
+    private void ContinuousPlayToggle_Click(object sender, RoutedEventArgs e) =>
+        SetContinuousPlay(ContinuousPlayMenuItem.IsChecked);
+
+    private void SetContinuousPlay(bool enabled)
+    {
+        _settings.AutoPlayNext = enabled;
+        ContinuousPlayMenuItem.IsChecked = enabled;
+        _playlistControl?.SetContinuousPlay(enabled);
+        _ = _settingsService.SaveAsync(_settings);
+        SetStatus(enabled ? "Continuous play: On" : "Continuous play: Off");
     }
 
     private void UiTimer_Tick(object? sender, EventArgs e)
@@ -1233,6 +1254,7 @@ public partial class MainWindow : Window
             case ShortcutIds.ResumeLastPosition: ExecuteResumeLastPosition(); break;
             case ShortcutIds.NeverResumeThisFile: ExecuteNeverResumeThisFile(); break;
             case ShortcutIds.NeverResumeAnyFile: ExecuteNeverResumeAnyFile(); break;
+            case ShortcutIds.ToggleContinuousPlay: SetContinuousPlay(!_settings.AutoPlayNext); break;
             case ShortcutIds.Mute: ToggleMute(); break;
             case ShortcutIds.VolumeUp: SetVolume(_settings.Volume + 5); break;
             case ShortcutIds.VolumeDown: SetVolume(_settings.Volume - 5); break;

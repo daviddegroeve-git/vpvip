@@ -17,8 +17,10 @@ public partial class PlaylistControl : UserControl
     public event Action? DetachOrDockRequested;
     public event Action? CloseRequested;
     public event Action<bool>? PinToggled;
+    public event Action<bool>? ContinuousPlayToggled;
 
     public bool IsPinned { get; private set; }
+    public bool IsContinuousPlay { get; private set; } = true;
 
     public PlaylistControl()
     {
@@ -31,6 +33,13 @@ public partial class PlaylistControl : UserControl
         IsPinned = pinned;
         PinRotate.Angle = pinned ? 0 : -45;
         PinIcon.Fill = (System.Windows.Media.Brush)FindResource(pinned ? "AccentBrush" : "TextMuted");
+    }
+
+    public void SetContinuousPlay(bool enabled)
+    {
+        IsContinuousPlay = enabled;
+        ContinuousPlayBtn.Content = enabled ? "↻ Continuous: On" : "↻ Continuous: Off";
+        ContinuousPlayBtn.Style = (Style)FindResource(enabled ? "PrimaryTransportButtonStyle" : "TransportButtonStyle");
     }
 
     public void SetDetachedState(bool isDetached) =>
@@ -164,6 +173,12 @@ public partial class PlaylistControl : UserControl
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e) => Items.Clear();
+
+    private void ContinuousPlay_Click(object sender, RoutedEventArgs e)
+    {
+        SetContinuousPlay(!IsContinuousPlay);
+        ContinuousPlayToggled?.Invoke(IsContinuousPlay);
+    }
     private void Pin_Click(object sender, RoutedEventArgs e)
     {
         SetPinned(!IsPinned);
