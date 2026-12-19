@@ -133,6 +133,7 @@ public partial class MainWindow : Window
         _currentFilePath = filePath;
         _subtitleDelayUs = 0;
         _positionSaveTickCounter = 0;
+        VideoOverlayGrid.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
         EmptyStatePanel.Visibility = Visibility.Collapsed;
         EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
         Title = $"{Path.GetFileName(filePath)} — VPVIP";
@@ -312,7 +313,7 @@ public partial class MainWindow : Window
         if (_mediaPlayer is null || _currentFilePath is null)
             return;
 
-        if (_mediaPlayer.State == VLCState.Ended)
+        if (_mediaPlayer.State is VLCState.Ended or VLCState.Stopped)
         {
             OpenMedia(_currentFilePath);
             return;
@@ -645,6 +646,9 @@ public partial class MainWindow : Window
         ElapsedTimeText.Text = "00:00:00";
         TotalTimeText.Text = "00:00:00";
         SeekSlider.Value = 0;
+        VideoOverlayGrid.Background = (System.Windows.Media.Brush)FindResource("BgPrimary");
+        EmptyStatePanel.Visibility = Visibility.Visible;
+        EndOfPlaybackBanner.Visibility = Visibility.Collapsed;
         SetStatus("Stopped");
     }
 

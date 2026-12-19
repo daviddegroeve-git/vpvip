@@ -102,7 +102,8 @@
         <!-- Video Surface -->
         <Grid Grid.Row="1" Background="Black">
             <vlc:VideoView x:Name="VideoView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                <Grid Background="#01000000"
+                <Grid x:Name="VideoOverlayGrid"
+                      Background="#121212"
                       Focusable="True"
                       AllowDrop="True"
                       Drop="Window_Drop"
