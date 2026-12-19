@@ -90,7 +90,11 @@ public partial class MainWindow : Window
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        Core.Initialize();
+        var libvlcPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "libvlc",
+            Environment.Is64BitProcess ? "win-x64" : "win-x86");
+        Core.Initialize(Directory.Exists(libvlcPath) ? libvlcPath : null);
         _libVlc = new LibVLC("--no-video-title-show");
         _mediaPlayer = new LibVLCSharp.Shared.MediaPlayer(_libVlc)
         {
