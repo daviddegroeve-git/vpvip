@@ -14,6 +14,7 @@ public partial class PlaylistWindow : Window
         PlaylistHost.Content = control;
     }
 
+    public void AttachContent(PlaylistControl control) => PlaylistHost.Content = control;
     public void DetachContent() => PlaylistHost.Content = null;
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

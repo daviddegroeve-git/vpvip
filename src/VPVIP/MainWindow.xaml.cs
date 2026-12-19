@@ -697,6 +697,10 @@ public partial class MainWindow : Window
                     PlaylistMenuItem.IsChecked = false;
                 };
             }
+            else
+            {
+                _playlistWindow.AttachContent(_playlistControl);
+            }
             _playlistWindow.Show();
             _playlistWindow.Activate();
         }
