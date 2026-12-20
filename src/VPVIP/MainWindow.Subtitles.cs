@@ -11,11 +11,12 @@ public partial class MainWindow
 {
     private static readonly HttpClient SharedHttpClient = new();
     private readonly OpenSubtitlesClient _openSubtitlesClient = new(SharedHttpClient);
+    private readonly PodnapisiClient _podnapisiClient = new(SharedHttpClient);
     private SubtitleCoordinator? _subtitleCoordinator;
     private CancellationTokenSource? _subtitleCts;
 
     private SubtitleCoordinator GetCoordinator() =>
-        _subtitleCoordinator ??= new SubtitleCoordinator(new LocalSubtitleFinder(), _openSubtitlesClient);
+        _subtitleCoordinator ??= new SubtitleCoordinator(new LocalSubtitleFinder(), _openSubtitlesClient, _podnapisiClient);
 
     partial void CancelPendingSubtitles()
     {
@@ -116,7 +117,7 @@ public partial class MainWindow
 
     partial void OnSearchSubtitlesRequested()
     {
-        var dlg = new SubtitleSearchWindow(_openSubtitlesClient, _settings, _currentFilePath) { Owner = this };
+        var dlg = new SubtitleSearchWindow(_openSubtitlesClient, _podnapisiClient, _settings, _currentFilePath) { Owner = this };
         if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.SelectedSubtitlePath))
             AttachSubtitleFile(dlg.SelectedSubtitlePath);
     }

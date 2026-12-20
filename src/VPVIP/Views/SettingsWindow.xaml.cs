@@ -29,6 +29,7 @@ public partial class SettingsWindow : Window
         {
             PreferredSubtitleLanguage = current.PreferredSubtitleLanguage,
             OpenSubtitlesApiKey = current.OpenSubtitlesApiKey,
+            SubtitleProvider = SettingsService.NormalizeSubtitleProvider(current.SubtitleProvider),
             AutoFetchSubtitles = current.AutoFetchSubtitles,
             SeekStepSeconds = current.SeekStepSeconds,
             Volume = current.Volume,
@@ -46,6 +47,16 @@ public partial class SettingsWindow : Window
 
         LanguageBox.Text = UpdatedSettings.PreferredSubtitleLanguage;
         ApiKeyBox.Text = UpdatedSettings.OpenSubtitlesApiKey;
+        foreach (ComboBoxItem item in SubtitleProviderCombo.Items)
+        {
+            if (string.Equals(item.Tag as string, UpdatedSettings.SubtitleProvider, StringComparison.OrdinalIgnoreCase))
+            {
+                SubtitleProviderCombo.SelectedItem = item;
+                break;
+            }
+        }
+        if (SubtitleProviderCombo.SelectedItem is null)
+            SubtitleProviderCombo.SelectedIndex = 0;
         AutoFetchCheck.IsChecked = UpdatedSettings.AutoFetchSubtitles;
         RememberPositionCheck.IsChecked = UpdatedSettings.RememberLastPosition;
         AutoPlayNextCheck.IsChecked = UpdatedSettings.AutoPlayNext;
@@ -210,6 +221,8 @@ public partial class SettingsWindow : Window
             ? "en"
             : LanguageBox.Text.Trim().ToLowerInvariant();
         UpdatedSettings.OpenSubtitlesApiKey = ApiKeyBox.Text.Trim();
+        UpdatedSettings.SubtitleProvider = SettingsService.NormalizeSubtitleProvider(
+            (SubtitleProviderCombo.SelectedItem as ComboBoxItem)?.Tag as string);
         UpdatedSettings.AutoFetchSubtitles = AutoFetchCheck.IsChecked == true;
         UpdatedSettings.RememberLastPosition = RememberPositionCheck.IsChecked == true;
         UpdatedSettings.AutoPlayNext = AutoPlayNextCheck.IsChecked == true;

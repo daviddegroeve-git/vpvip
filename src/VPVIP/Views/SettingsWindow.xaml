@@ -69,6 +69,13 @@
                         <TextBlock Text="Preferred Subtitle Language (ISO 639-1, e.g. en, es, fr)" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
                         <TextBox x:Name="LanguageBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16"/>
 
+                        <TextBlock Text="Subtitle Search Source" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="SubtitleProviderCombo" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16">
+                            <ComboBoxItem Tag="auto" Content="Auto (OpenSubtitles API if key set, else Podnapisi)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
+                            <ComboBoxItem Tag="opensubtitles" Content="OpenSubtitles API (Key required)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
+                            <ComboBoxItem Tag="podnapisi" Content="Podnapisi (No API Key)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
+                        </ComboBox>
+
                         <TextBlock Text="OpenSubtitles.com REST API Key" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
                         <TextBox x:Name="ApiKeyBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,6"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,16">

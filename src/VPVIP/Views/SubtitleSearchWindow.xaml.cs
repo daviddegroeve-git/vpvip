@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 using VPVIP.Models;
@@ -9,6 +10,7 @@ namespace VPVIP.Views;
 public partial class SubtitleSearchWindow : Window
 {
     private readonly OpenSubtitlesClient _client;
+    private readonly PodnapisiClient _podnapisiClient;
     private readonly AppSettings _settings;
     private readonly string? _videoPath;
     private readonly string _initialTitle = string.Empty;
@@ -20,14 +22,30 @@ public partial class SubtitleSearchWindow : Window
 
     public string? SelectedSubtitlePath { get; private set; }
 
-    public SubtitleSearchWindow(OpenSubtitlesClient client, AppSettings settings, string? videoPath)
+    public SubtitleSearchWindow(
+        OpenSubtitlesClient client,
+        PodnapisiClient podnapisiClient,
+        AppSettings settings,
+        string? videoPath)
     {
         InitializeComponent();
         _client = client;
+        _podnapisiClient = podnapisiClient;
         _settings = settings;
         _videoPath = videoPath;
 
         LangBox.Text = settings.PreferredSubtitleLanguage;
+        var normalizedProvider = SettingsService.NormalizeSubtitleProvider(settings.SubtitleProvider);
+        foreach (ComboBoxItem item in SourceCombo.Items)
+        {
+            if (string.Equals(item.Tag as string, normalizedProvider, StringComparison.OrdinalIgnoreCase))
+            {
+                SourceCombo.SelectedItem = item;
+                break;
+            }
+        }
+        if (SourceCombo.SelectedItem is null)
+            SourceCombo.SelectedIndex = 0;
         if (!string.IsNullOrWhiteSpace(videoPath))
         {
             var parsed = MediaFilenameParser.Parse(videoPath);
@@ -53,8 +71,13 @@ public partial class SubtitleSearchWindow : Window
         _cts = cts;
         var ct = cts.Token;
 
+        var selectedSource = (SourceCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+        var provider = SubtitleCoordinator.ResolveProvider(selectedSource, _settings.OpenSubtitlesApiKey);
+
         SearchBtn.IsEnabled = false;
-        StatusLabel.Text = "Searching OpenSubtitles...";
+        StatusLabel.Text = provider == SubtitleProviderKind.Podnapisi
+            ? "Searching Podnapisi..."
+            : "Searching OpenSubtitles...";
         ResultsList.ItemsSource = null;
 
         try
@@ -64,20 +87,28 @@ public partial class SubtitleSearchWindow : Window
             int? episode = int.TryParse(EpisodeBox.Text, out var ep) ? ep : null;
             var media = new ParsedMediaInfo(TitleBox.Text.Trim(), year, season, episode, season.HasValue && episode.HasValue);
 
-            var matchesInitialMedia =
-                string.Equals(TitleBox.Text.Trim(), _initialTitle, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(YearBox.Text.Trim(), _initialYear, StringComparison.Ordinal) &&
-                string.Equals(SeasonBox.Text.Trim(), _initialSeason, StringComparison.Ordinal) &&
-                string.Equals(EpisodeBox.Text.Trim(), _initialEpisode, StringComparison.Ordinal);
-
-            string? hashHex = null;
-            if (matchesInitialMedia && !string.IsNullOrWhiteSpace(_videoPath))
+            SubtitleSearchOutcome outcome;
+            if (provider == SubtitleProviderKind.Podnapisi)
             {
-                try { (hashHex, _) = await OpenSubtitlesHasher.ComputeHashAsync(_videoPath, ct); }
-                catch { /* Ignore hash errors for small/inaccessible files */ }
+                outcome = await _podnapisiClient.SearchAsync(media, LangBox.Text.Trim(), ct);
             }
+            else
+            {
+                var matchesInitialMedia =
+                    string.Equals(TitleBox.Text.Trim(), _initialTitle, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(YearBox.Text.Trim(), _initialYear, StringComparison.Ordinal) &&
+                    string.Equals(SeasonBox.Text.Trim(), _initialSeason, StringComparison.Ordinal) &&
+                    string.Equals(EpisodeBox.Text.Trim(), _initialEpisode, StringComparison.Ordinal);
 
-            var outcome = await _client.SearchAsync(media, hashHex, LangBox.Text.Trim(), _settings.OpenSubtitlesApiKey, ct);
+                string? hashHex = null;
+                if (matchesInitialMedia && !string.IsNullOrWhiteSpace(_videoPath))
+                {
+                    try { (hashHex, _) = await OpenSubtitlesHasher.ComputeHashAsync(_videoPath, ct); }
+                    catch { /* Ignore hash errors for small/inaccessible files */ }
+                }
+
+                outcome = await _client.SearchAsync(media, hashHex, LangBox.Text.Trim(), _settings.OpenSubtitlesApiKey, ct);
+            }
             if (ct.IsCancellationRequested || _isClosed)
                 return;
 
@@ -127,7 +158,9 @@ public partial class SubtitleSearchWindow : Window
 
         try
         {
-            var content = await _client.DownloadSubtitleAsync(candidate.FileId, _settings.OpenSubtitlesApiKey, ct);
+            var content = candidate.Provider == SubtitleProviderKind.Podnapisi
+                ? await _podnapisiClient.DownloadSubtitleAsync(candidate.ExternalId ?? string.Empty, ct)
+                : await _client.DownloadSubtitleAsync(candidate.FileId, _settings.OpenSubtitlesApiKey, ct);
             if (ct.IsCancellationRequested || _isClosed)
                 return;
 
