@@ -18,6 +18,9 @@ public static partial class MediaFilenameParser
     [GeneratedRegex(@"[\s._\-]+")]
     private static partial Regex SeparatorRegex();
 
+    [GeneratedRegex(@"(?:^|\s)(?:2160p|1080p|720p|480p|4k|uhd|hdr|hdr10|dv|bluray|blu[\s._\-]?ray|bdrip|brrip|web[\s._\-]?dl|webrip|web|hdrip|dvdrip|hdtv|remux|x264|x265|h\.?264|h\.?265|hevc|avc|aac|ac3|eac3|dts|atmos|truehd|10bit|8bit)(?=$|\s)", RegexOptions.IgnoreCase | RegexOptions.ECMAScript)]
+    private static partial Regex ReleaseTagRegex();
+
     public static ParsedMediaInfo Parse(string filePathOrName)
     {
         var name = Path.GetFileNameWithoutExtension(filePathOrName);
@@ -59,6 +62,9 @@ public static partial class MediaFilenameParser
     {
         var noBrackets = BracketRegex().Replace(raw, " ");
         var normalized = SeparatorRegex().Replace(noBrackets, " ").Trim();
+        var tagMatch = ReleaseTagRegex().Match(normalized);
+        if (tagMatch.Success && tagMatch.Index > 0)
+            normalized = normalized[..tagMatch.Index].Trim();
         return normalized;
     }
 }

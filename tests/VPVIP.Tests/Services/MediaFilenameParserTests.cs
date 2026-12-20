@@ -88,4 +88,14 @@ public class MediaFilenameParserTests
         Assert.Equal(1, result.Season);
         Assert.Equal(3, result.Episode);
     }
+
+    [Fact]
+    public void Parse_StripsReleaseTags_WhenNoYearIsPresent()
+    {
+        var result = MediaFilenameParser.Parse("Inception.1080p.BluRay.x264-GROUP.mkv");
+
+        Assert.Equal("Inception", result.Title);
+        Assert.Null(result.Year);
+        Assert.False(result.IsEpisode);
+    }
 }

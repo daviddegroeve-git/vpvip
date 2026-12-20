@@ -31,11 +31,21 @@ public sealed class OpenSubtitlesClient
         if (ct.IsCancellationRequested)
             return new SubtitleSearchOutcome(SubtitleSearchStatus.Cancelled, []);
 
+        if (!string.IsNullOrWhiteSpace(hashHex))
+        {
+            var hashParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(language))
+                hashParts.Add($"languages={Uri.EscapeDataString(language.Trim().ToLowerInvariant())}");
+            hashParts.Add($"moviehash={Uri.EscapeDataString(hashHex)}");
+
+            var hashOutcome = await ExecuteSearchQueryAsync(hashParts, apiKey, ct).ConfigureAwait(false);
+            if (hashOutcome.Status != SubtitleSearchStatus.NoResults)
+                return hashOutcome;
+        }
+
         var queryParts = new List<string>();
         if (!string.IsNullOrWhiteSpace(language))
             queryParts.Add($"languages={Uri.EscapeDataString(language.Trim().ToLowerInvariant())}");
-        if (!string.IsNullOrWhiteSpace(hashHex))
-            queryParts.Add($"moviehash={Uri.EscapeDataString(hashHex)}");
         if (!string.IsNullOrWhiteSpace(media.Title))
             queryParts.Add($"query={Uri.EscapeDataString(media.Title)}");
         if (media.Year.HasValue)
@@ -46,6 +56,19 @@ public sealed class OpenSubtitlesClient
             queryParts.Add($"episode_number={media.Episode.Value}");
         }
 
+        var hasSearchCriteria = !string.IsNullOrWhiteSpace(media.Title) ||
+                                (media.IsEpisode && media.Season.HasValue && media.Episode.HasValue);
+        if (!hasSearchCriteria)
+            return new SubtitleSearchOutcome(SubtitleSearchStatus.NoResults, [], "No subtitles found.");
+
+        return await ExecuteSearchQueryAsync(queryParts, apiKey, ct).ConfigureAwait(false);
+    }
+
+    private async Task<SubtitleSearchOutcome> ExecuteSearchQueryAsync(
+        IReadOnlyList<string> queryParts,
+        string apiKey,
+        CancellationToken ct)
+    {
         var url = $"{BaseUrl}/subtitles?{string.Join("&", queryParts)}";
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);

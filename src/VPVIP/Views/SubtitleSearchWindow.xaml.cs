@@ -11,6 +11,10 @@ public partial class SubtitleSearchWindow : Window
     private readonly OpenSubtitlesClient _client;
     private readonly AppSettings _settings;
     private readonly string? _videoPath;
+    private readonly string _initialTitle = string.Empty;
+    private readonly string _initialYear = string.Empty;
+    private readonly string _initialSeason = string.Empty;
+    private readonly string _initialEpisode = string.Empty;
     private CancellationTokenSource? _cts;
     private bool _isClosed;
 
@@ -27,10 +31,15 @@ public partial class SubtitleSearchWindow : Window
         if (!string.IsNullOrWhiteSpace(videoPath))
         {
             var parsed = MediaFilenameParser.Parse(videoPath);
-            TitleBox.Text = parsed.Title;
-            YearBox.Text = parsed.Year?.ToString() ?? "";
-            SeasonBox.Text = parsed.Season?.ToString() ?? "";
-            EpisodeBox.Text = parsed.Episode?.ToString() ?? "";
+            _initialTitle = parsed.Title;
+            _initialYear = parsed.Year?.ToString() ?? "";
+            _initialSeason = parsed.Season?.ToString() ?? "";
+            _initialEpisode = parsed.Episode?.ToString() ?? "";
+
+            TitleBox.Text = _initialTitle;
+            YearBox.Text = _initialYear;
+            SeasonBox.Text = _initialSeason;
+            EpisodeBox.Text = _initialEpisode;
             Loaded += (_, _) => _ = RunSearchAsync();
         }
     }
@@ -55,8 +64,14 @@ public partial class SubtitleSearchWindow : Window
             int? episode = int.TryParse(EpisodeBox.Text, out var ep) ? ep : null;
             var media = new ParsedMediaInfo(TitleBox.Text.Trim(), year, season, episode, season.HasValue && episode.HasValue);
 
+            var matchesInitialMedia =
+                string.Equals(TitleBox.Text.Trim(), _initialTitle, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(YearBox.Text.Trim(), _initialYear, StringComparison.Ordinal) &&
+                string.Equals(SeasonBox.Text.Trim(), _initialSeason, StringComparison.Ordinal) &&
+                string.Equals(EpisodeBox.Text.Trim(), _initialEpisode, StringComparison.Ordinal);
+
             string? hashHex = null;
-            if (!string.IsNullOrWhiteSpace(_videoPath))
+            if (matchesInitialMedia && !string.IsNullOrWhiteSpace(_videoPath))
             {
                 try { (hashHex, _) = await OpenSubtitlesHasher.ComputeHashAsync(_videoPath, ct); }
                 catch { /* Ignore hash errors for small/inaccessible files */ }

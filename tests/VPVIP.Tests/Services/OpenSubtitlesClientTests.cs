@@ -143,4 +143,56 @@ public class OpenSubtitlesClientTests
 
         Assert.Null(srt);
     }
+
+    [Fact]
+    public async Task SearchAsync_QueriesHashWithoutTitleFirst_ThenFallsBackToQuery_WhenHashHasNoResults()
+    {
+        var requestedUrls = new List<string>();
+        const string emptyJson = """{ "data": [] }""";
+        const string queryJson = """
+        {
+          "data": [
+            {
+              "attributes": {
+                "language": "en",
+                "download_count": 500,
+                "moviehash_match": false,
+                "files": [
+                  { "file_id": 54321, "file_name": "The.Matrix.1999.query.srt" }
+                ]
+              }
+            }
+          ]
+        }
+        """;
+
+        var handler = new StubHttpMessageHandler((req, _) =>
+        {
+            var url = req.RequestUri!.OriginalString;
+            requestedUrls.Add(url);
+            var json = url.Contains("moviehash=", StringComparison.Ordinal) ? emptyJson : queryJson;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+        });
+        using var http = new HttpClient(handler);
+        var client = new OpenSubtitlesClient(http);
+
+        var result = await client.SearchAsync(
+            new ParsedMediaInfo("The Matrix", 1999, null, null, false),
+            "0123456789abcdef",
+            "en",
+            "valid-key");
+
+        Assert.Equal(SubtitleSearchStatus.Success, result.Status);
+        var candidate = Assert.Single(result.Results);
+        Assert.Equal(54321, candidate.FileId);
+        Assert.Equal(2, requestedUrls.Count);
+        Assert.Contains("moviehash=0123456789abcdef", requestedUrls[0]);
+        Assert.DoesNotContain("query=", requestedUrls[0]);
+        Assert.DoesNotContain("moviehash=", requestedUrls[1]);
+        Assert.Contains("query=The%20Matrix", requestedUrls[1]);
+        Assert.Contains("year=1999", requestedUrls[1]);
+    }
 }

@@ -65,7 +65,7 @@
                 <TextBlock Text="Lang" Foreground="{StaticResource TextMuted}" FontSize="11"/>
                 <TextBox x:Name="LangBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,5"/>
             </StackPanel>
-            <Button x:Name="SearchBtn" Grid.Column="5" Content="Search" Style="{StaticResource PrimaryTransportButtonStyle}" VerticalAlignment="Bottom" Click="Search_Click"/>
+            <Button x:Name="SearchBtn" Grid.Column="5" Content="Search" IsDefault="True" Style="{StaticResource PrimaryTransportButtonStyle}" VerticalAlignment="Bottom" Click="Search_Click"/>
         </Grid>
 
         <TextBlock x:Name="StatusLabel" Grid.Row="1" Text="Ready" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,8"/>
