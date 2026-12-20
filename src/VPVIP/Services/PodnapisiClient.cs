@@ -106,9 +106,28 @@ public sealed class PodnapisiClient
             if (bytes.Length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B)
                 return ExtractSubtitleFromZip(bytes);
 
-            return Encoding.UTF8.GetString(bytes);
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            if (!string.IsNullOrWhiteSpace(mediaType) &&
+                (mediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase) ||
+                 mediaType.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase) ||
+                 mediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase) ||
+                 mediaType.Equals("application/xml", StringComparison.OrdinalIgnoreCase) ||
+                 mediaType.Equals("text/xml", StringComparison.OrdinalIgnoreCase)))
+                return null;
+
+            if (Array.IndexOf(bytes, (byte)0) >= 0)
+                return null;
+
+            var text = Encoding.UTF8.GetString(bytes);
+            var trimmed = text.TrimStart();
+            if (trimmed.StartsWith("<!DOCTYPE", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("<?xml", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            return text;
         }
-        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or InvalidDataException)
+        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or InvalidDataException or NotSupportedException)
         {
             return null;
         }
@@ -167,7 +186,7 @@ public sealed class PodnapisiClient
             using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();
         }
-        catch (InvalidDataException)
+        catch (Exception ex) when (ex is InvalidDataException or NotSupportedException)
         {
             return null;
         }

@@ -190,4 +190,38 @@ public class PodnapisiClientTests
 
         Assert.Null(content);
     }
+
+    [Fact]
+    public async Task DownloadSubtitleAsync_ReturnsNull_WhenHtmlErrorPageReturnedWith200()
+    {
+        const string html = "<!DOCTYPE html><html><body>Cloudflare challenge</body></html>";
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(html, Encoding.UTF8, "text/html")
+            }));
+        using var http = new HttpClient(handler);
+        var client = new PodnapisiClient(http);
+
+        var content = await client.DownloadSubtitleAsync("abc123");
+
+        Assert.Null(content);
+    }
+
+    [Fact]
+    public async Task DownloadSubtitleAsync_ReturnsNull_WhenNonZipBinaryPayloadReturned()
+    {
+        var rarBytes = new byte[] { 0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00, 0x01 };
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(rarBytes)
+            }));
+        using var http = new HttpClient(handler);
+        var client = new PodnapisiClient(http);
+
+        var content = await client.DownloadSubtitleAsync("abc123");
+
+        Assert.Null(content);
+    }
 }
