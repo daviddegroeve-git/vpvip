@@ -14,7 +14,7 @@
             BorderBrush="#323238"
             BorderThickness="1"
             CornerRadius="10"
-            Margin="40,0,40,16"
+            Margin="24,0,24,16"
             Padding="14,8"
             Opacity="0">
         <Border.RenderTransform>
@@ -45,7 +45,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
                 <TextBlock x:Name="StatusText" Grid.Column="0" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

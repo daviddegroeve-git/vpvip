@@ -619,6 +619,8 @@ public partial class MainWindow : Window
     {
         if (!_isFullscreen)
         {
+            _pointerTracker.Cancel();
+            _pendingPointerTarget = PointerClickTarget.None;
             _savedWindowState = WindowState;
             _savedWindowStyle = WindowStyle;
             _savedResizeMode = ResizeMode;
@@ -658,8 +660,6 @@ public partial class MainWindow : Window
             FullscreenMenuItem.IsChecked = false;
             SetViewMode(CurrentViewMode);
             UpdateMaximizedChromeMargin();
-            if (_isPlaylistVisible && !_settings.PlaylistDetached)
-                ShowDockedPlaylistUi();
         }
     }
 
@@ -918,6 +918,8 @@ public partial class MainWindow : Window
     private void AlwaysOnTop_Click(object sender, RoutedEventArgs e) => Topmost = AlwaysOnTopMenuItem.IsChecked;
     public void SetViewMode(WindowViewMode mode)
     {
+        _pointerTracker.Cancel();
+        _pendingPointerTarget = PointerClickTarget.None;
         CurrentViewMode = mode;
         MinimalModeMenuItem.IsChecked = mode == WindowViewMode.Minimal;
         VideoFrameMenuItem.IsChecked = mode == WindowViewMode.VideoFrame;
@@ -1182,13 +1184,18 @@ public partial class MainWindow : Window
 
     private void VideoPointer_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (sender is IInputElement el && el.IsMouseCaptured)
-            el.ReleaseMouseCapture();
-
         var target = _pendingPointerTarget;
         _pendingPointerTarget = PointerClickTarget.None;
 
-        if (!_pointerTracker.CompleteClick())
+        bool shouldClick = VideoPointerGestureTracker.CompleteClickAndRelease(
+            _pointerTracker,
+            () =>
+            {
+                if (sender is IInputElement el && el.IsMouseCaptured)
+                    el.ReleaseMouseCapture();
+            });
+
+        if (!shouldClick || CurrentViewMode != WindowViewMode.VideoFrame || _isFullscreen)
             return;
 
         switch (target)

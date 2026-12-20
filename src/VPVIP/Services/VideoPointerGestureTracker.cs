@@ -53,4 +53,11 @@ public sealed class VideoPointerGestureTracker
         _isPressed = false;
         _hasDragged = false;
     }
+
+    public static bool CompleteClickAndRelease(VideoPointerGestureTracker tracker, Action releaseCapture)
+    {
+        bool shouldClick = tracker.CompleteClick();
+        releaseCapture();
+        return shouldClick;
+    }
 }

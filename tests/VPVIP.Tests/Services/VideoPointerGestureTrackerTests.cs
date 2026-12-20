@@ -37,4 +37,17 @@ public class VideoPointerGestureTrackerTests
         Assert.False(tracker.ShouldStartDrag(new Point(80, 80)));
         Assert.False(tracker.CompleteClick());
     }
+
+    [Fact]
+    public void CompleteClickBeforeRelease_Succeeds_WhenReleaseTriggersSynchronousCancel()
+    {
+        var tracker = new VideoPointerGestureTracker(4, 4);
+        tracker.BeginPress(new Point(100, 100));
+
+        bool clicked = VideoPointerGestureTracker.CompleteClickAndRelease(
+            tracker,
+            releaseCapture: () => tracker.Cancel());
+
+        Assert.True(clicked);
+    }
 }
