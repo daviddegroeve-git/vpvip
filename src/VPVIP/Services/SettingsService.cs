@@ -41,6 +41,7 @@ public sealed class SettingsService
                 ? "en"
                 : settings.PreferredSubtitleLanguage;
             settings.OpenSubtitlesApiKey ??= string.Empty;
+            settings.SubtitleProvider = NormalizeSubtitleProvider(settings.SubtitleProvider);
             settings.RecentFiles ??= [];
             settings.Shortcuts ??= [];
             settings.LastPositions ??= [];
@@ -63,6 +64,7 @@ public sealed class SettingsService
         {
             PreferredSubtitleLanguage = settings.PreferredSubtitleLanguage ?? "en",
             OpenSubtitlesApiKey = settings.OpenSubtitlesApiKey ?? string.Empty,
+            SubtitleProvider = NormalizeSubtitleProvider(settings.SubtitleProvider),
             AutoFetchSubtitles = settings.AutoFetchSubtitles,
             SeekStepSeconds = settings.SeekStepSeconds,
             Volume = settings.Volume,
@@ -101,5 +103,15 @@ public sealed class SettingsService
         {
             _saveLock.Release();
         }
+    }
+
+    public static string NormalizeSubtitleProvider(string? value)
+    {
+        return value?.Trim().ToLowerInvariant() switch
+        {
+            "opensubtitles" => "opensubtitles",
+            "podnapisi" => "podnapisi",
+            _ => "auto"
+        };
     }
 }

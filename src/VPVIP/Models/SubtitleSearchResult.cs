@@ -12,12 +12,20 @@ public enum SubtitleSearchStatus
     Error
 }
 
+public enum SubtitleProviderKind
+{
+    OpenSubtitles,
+    Podnapisi
+}
+
 public sealed record SubtitleCandidate(
     int FileId,
     string FileName,
     string Language,
     double DownloadCount,
-    bool IsHashMatch);
+    bool IsHashMatch,
+    SubtitleProviderKind Provider = SubtitleProviderKind.OpenSubtitles,
+    string? ExternalId = null);
 
 public sealed record SubtitleSearchOutcome(
     SubtitleSearchStatus Status,

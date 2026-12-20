@@ -117,4 +117,27 @@ public class SettingsServiceTests
             if (File.Exists(path)) File.Delete(path);
         }
     }
+
+    [Fact]
+    public async Task LoadAsync_NormalizesSubtitleProvider_AndRoundTripsPodnapisi()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vpvip_provider_{Guid.NewGuid()}.json");
+        try
+        {
+            await File.WriteAllTextAsync(path, """{"SubtitleProvider": "INVALID"}""");
+            var svc = new SettingsService(path);
+
+            var invalidLoaded = await svc.LoadAsync();
+            Assert.Equal("auto", invalidLoaded.SubtitleProvider);
+
+            invalidLoaded.SubtitleProvider = "Podnapisi";
+            await svc.SaveAsync(invalidLoaded);
+            var roundTripped = await svc.LoadAsync();
+            Assert.Equal("podnapisi", roundTripped.SubtitleProvider);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
 }

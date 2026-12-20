@@ -4,6 +4,7 @@ public sealed class AppSettings
 {
     public string PreferredSubtitleLanguage { get; set; } = "en";
     public string OpenSubtitlesApiKey { get; set; } = string.Empty;
+    public string SubtitleProvider { get; set; } = "auto";
     public bool AutoFetchSubtitles { get; set; } = true;
     public int SeekStepSeconds { get; set; } = 10;
     public int Volume { get; set; } = 80;
