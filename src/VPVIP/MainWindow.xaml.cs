@@ -131,6 +131,11 @@ public partial class MainWindow : Window
         _mediaPlayer.EndReached += (_, _) => Dispatcher.BeginInvoke(OnPlaybackEnded);
         _mediaPlayer.Playing += (_, _) => Dispatcher.BeginInvoke(() =>
         {
+            if (_mediaPlayer is not null)
+            {
+                _mediaPlayer.Volume = Math.Clamp(_settings.Volume, 0, 100);
+                _mediaPlayer.Mute = _settings.IsMuted;
+            }
             if (_pendingSeekAfterLoadMs.HasValue && _mediaPlayer is not null)
             {
                 _mediaPlayer.Time = _pendingSeekAfterLoadMs.Value;
@@ -413,7 +418,7 @@ public partial class MainWindow : Window
         {
             _overlayWindow.UpdateState(
                 elapsed, total, ratio, _mediaPlayer.IsPlaying,
-                (int)VolumeSlider.Value, _mediaPlayer.Mute, StatusText.Text);
+                (int)VolumeSlider.Value, _settings.IsMuted, StatusText.Text);
         }
     }
 
@@ -587,13 +592,13 @@ public partial class MainWindow : Window
 
     public void ToggleMute()
     {
-        if (_mediaPlayer is null)
-            return;
-        _mediaPlayer.Mute = !_mediaPlayer.Mute;
-        _settings.IsMuted = _mediaPlayer.Mute;
-        MuteBtn.Content = _mediaPlayer.Mute ? "🔇" : "🔊";
-        MuteMenuItem.IsChecked = _mediaPlayer.Mute;
-        SetStatus(_mediaPlayer.Mute ? "Muted" : $"Volume: {_settings.Volume}%");
+        bool nextMuted = !_settings.IsMuted;
+        _settings.IsMuted = nextMuted;
+        if (_mediaPlayer is not null)
+            _mediaPlayer.Mute = nextMuted;
+        MuteBtn.Content = nextMuted ? "🔇" : "🔊";
+        MuteMenuItem.IsChecked = nextMuted;
+        SetStatus(nextMuted ? "Muted" : $"Volume: {_settings.Volume}%");
         _ = _settingsService.SaveAsync(_settings);
     }
 
