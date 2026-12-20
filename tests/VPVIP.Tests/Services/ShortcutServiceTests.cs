@@ -46,4 +46,13 @@ public class ShortcutServiceTests
         Assert.Contains(ShortcutService.Catalog, a => a.Section == "View");
         Assert.Contains(ShortcutService.Catalog, a => a.Section == "File");
     }
+
+    [Fact]
+    public void FindMatchingAction_ResolvesVideoFrameShortcut()
+    {
+        var overrides = new Dictionary<string, string>();
+        Assert.Equal(
+            ShortcutIds.VideoFrame,
+            ShortcutService.FindMatchingAction(Key.M, ModifierKeys.Control | ModifierKeys.Shift, overrides));
+    }
 }

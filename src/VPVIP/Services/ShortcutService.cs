@@ -19,6 +19,7 @@ public static class ShortcutIds
     public const string Fullscreen = "View.Fullscreen";
     public const string AlwaysOnTop = "View.AlwaysOnTop";
     public const string MinimalMode = "View.MinimalMode";
+    public const string VideoFrame = "View.VideoFrame";
     public const string TogglePlaylist = "View.TogglePlaylist";
     public const string DetachPlaylist = "View.DetachPlaylist";
 
@@ -87,6 +88,7 @@ public static class ShortcutService
 
         new(ShortcutIds.AlwaysOnTop, "View", "Always on Top", "T", false),
         new(ShortcutIds.MinimalMode, "View", "Minimal Mode (Hide Menu)", "Ctrl+M", false),
+        new(ShortcutIds.VideoFrame, "View", "Video Frame", "Ctrl+Shift+M", false),
         new(ShortcutIds.TogglePlaylist, "View", "Show / Hide Playlist", "Ctrl+P", true),
         new(ShortcutIds.DetachPlaylist, "View", "Attach / Detach Playlist", "", false),
 
