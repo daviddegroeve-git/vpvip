@@ -134,36 +134,35 @@ public class SubtitleCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task ResolveSubtitleAsync_UsesPodnapisi_WhenAutoAndApiKeyMissing()
+    public async Task ResolveSubtitleAsync_UsesKeyless_WhenAutoAndApiKeyMissing()
     {
         var videoPath = Path.Combine(_tempDir, "The.Matrix.1999.mkv");
         await File.WriteAllBytesAsync(videoPath, new byte[1024]);
 
-        const string podXml = """
-        <?xml version="1.0" encoding="utf-8"?>
-        <results>
-          <subtitle>
-            <pid>p100</pid>
-            <release>The.Matrix.1999.srt</release>
-            <language>en</language>
-            <downloads>900</downloads>
-          </subtitle>
-        </results>
+        const string cinemetaJson = """{ "metas": [{ "id": "tt0133093", "releaseInfo": "1999" }] }""";
+        const string subsJson = """
+        {
+          "subtitles": [
+            { "id": "1", "url": "https://subs5.strem.io/1.srt", "lang": "eng", "subtitleFileName": "The.Matrix.1999.srt" }
+          ]
+        }
         """;
-        const string srtContent = "1\n00:00:01,000 --> 00:00:02,000\nPodnapisi auto";
+        const string srtContent = "1\n00:00:01,000 --> 00:00:02,000\nKeyless auto";
 
         var openSubHandler = new StubHandler(_ => throw new InvalidOperationException("OpenSubtitles should not be called"));
-        var podHandler = new StubHandler(req =>
+        var keylessHandler = new StubHandler(req =>
         {
             var uri = req.RequestUri!.OriginalString;
-            if (uri.Contains("sXML=1"))
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(podXml, Encoding.UTF8, "application/xml") });
+            if (uri.Contains("v3-cinemeta.strem.io"))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(cinemetaJson, Encoding.UTF8, "application/json") });
+            if (uri.Contains("opensubtitles-v3.strem.io"))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(subsJson, Encoding.UTF8, "application/json") });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(srtContent, Encoding.UTF8, "text/plain") });
         });
 
         using var osHttp = new HttpClient(openSubHandler);
-        using var podHttp = new HttpClient(podHandler);
-        var coordinator = new SubtitleCoordinator(new LocalSubtitleFinder(), new OpenSubtitlesClient(osHttp), new PodnapisiClient(podHttp));
+        using var kHttp = new HttpClient(keylessHandler);
+        var coordinator = new SubtitleCoordinator(new LocalSubtitleFinder(), new OpenSubtitlesClient(osHttp), new StremioSubtitlesClient(kHttp));
         var settings = new AppSettings { PreferredSubtitleLanguage = "en", OpenSubtitlesApiKey = "", SubtitleProvider = "auto", AutoFetchSubtitles = true };
 
         var result = await coordinator.ResolveSubtitleAsync(videoPath, settings);
@@ -172,47 +171,46 @@ public class SubtitleCoordinatorTests : IDisposable
         Assert.NotNull(result.SubtitlePath);
         Assert.Equal(srtContent, await File.ReadAllTextAsync(result.SubtitlePath!));
         Assert.Equal(0, openSubHandler.Calls);
-        Assert.Equal(2, podHandler.Calls);
+        Assert.Equal(3, keylessHandler.Calls);
     }
 
     [Fact]
-    public async Task ResolveSubtitleAsync_UsesPodnapisi_WhenExplicitlySelectedEvenIfApiKeyPresent()
+    public async Task ResolveSubtitleAsync_UsesKeyless_WhenExplicitlySelectedEvenIfApiKeyPresent()
     {
         var videoPath = Path.Combine(_tempDir, "The.Matrix.1999.mkv");
         await File.WriteAllBytesAsync(videoPath, new byte[1024]);
 
-        const string podXml = """
-        <?xml version="1.0" encoding="utf-8"?>
-        <results>
-          <subtitle>
-            <pid>p200</pid>
-            <release>The.Matrix.1999.srt</release>
-            <language>en</language>
-            <downloads>900</downloads>
-          </subtitle>
-        </results>
+        const string cinemetaJson = """{ "metas": [{ "id": "tt0133093", "releaseInfo": "1999" }] }""";
+        const string subsJson = """
+        {
+          "subtitles": [
+            { "id": "2", "url": "https://subs5.strem.io/2.srt", "lang": "eng", "subtitleFileName": "The.Matrix.1999.srt" }
+          ]
+        }
         """;
-        const string srtContent = "1\n00:00:01,000 --> 00:00:02,000\nPodnapisi explicit";
+        const string srtContent = "1\n00:00:01,000 --> 00:00:02,000\nKeyless explicit";
 
         var openSubHandler = new StubHandler(_ => throw new InvalidOperationException("OpenSubtitles should not be called"));
-        var podHandler = new StubHandler(req =>
+        var keylessHandler = new StubHandler(req =>
         {
             var uri = req.RequestUri!.OriginalString;
-            if (uri.Contains("sXML=1"))
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(podXml, Encoding.UTF8, "application/xml") });
+            if (uri.Contains("v3-cinemeta.strem.io"))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(cinemetaJson, Encoding.UTF8, "application/json") });
+            if (uri.Contains("opensubtitles-v3.strem.io"))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(subsJson, Encoding.UTF8, "application/json") });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(srtContent, Encoding.UTF8, "text/plain") });
         });
 
         using var osHttp = new HttpClient(openSubHandler);
-        using var podHttp = new HttpClient(podHandler);
-        var coordinator = new SubtitleCoordinator(new LocalSubtitleFinder(), new OpenSubtitlesClient(osHttp), new PodnapisiClient(podHttp));
-        var settings = new AppSettings { PreferredSubtitleLanguage = "en", OpenSubtitlesApiKey = "valid-key", SubtitleProvider = "podnapisi", AutoFetchSubtitles = true };
+        using var kHttp = new HttpClient(keylessHandler);
+        var coordinator = new SubtitleCoordinator(new LocalSubtitleFinder(), new OpenSubtitlesClient(osHttp), new StremioSubtitlesClient(kHttp));
+        var settings = new AppSettings { PreferredSubtitleLanguage = "en", OpenSubtitlesApiKey = "valid-key", SubtitleProvider = "keyless", AutoFetchSubtitles = true };
 
         var result = await coordinator.ResolveSubtitleAsync(videoPath, settings);
 
         Assert.Equal(SubtitleResolutionSource.OnlineApi, result.Source);
         Assert.Equal(0, openSubHandler.Calls);
-        Assert.Equal(2, podHandler.Calls);
+        Assert.Equal(3, keylessHandler.Calls);
     }
 
     [Fact]
@@ -222,16 +220,16 @@ public class SubtitleCoordinatorTests : IDisposable
         await File.WriteAllBytesAsync(videoPath, new byte[1024]);
 
         var openSubHandler = new StubHandler(_ => throw new InvalidOperationException("Should not be called"));
-        var podHandler = new StubHandler(_ => throw new InvalidOperationException("Podnapisi should not be called"));
+        var keylessHandler = new StubHandler(_ => throw new InvalidOperationException("Keyless should not be called"));
         using var osHttp = new HttpClient(openSubHandler);
-        using var podHttp = new HttpClient(podHandler);
-        var coordinator = new SubtitleCoordinator(new LocalSubtitleFinder(), new OpenSubtitlesClient(osHttp), new PodnapisiClient(podHttp));
+        using var kHttp = new HttpClient(keylessHandler);
+        var coordinator = new SubtitleCoordinator(new LocalSubtitleFinder(), new OpenSubtitlesClient(osHttp), new StremioSubtitlesClient(kHttp));
         var settings = new AppSettings { PreferredSubtitleLanguage = "en", OpenSubtitlesApiKey = "", SubtitleProvider = "opensubtitles", AutoFetchSubtitles = true };
 
         var result = await coordinator.ResolveSubtitleAsync(videoPath, settings);
 
         Assert.Equal(SubtitleResolutionSource.ApiKeyMissing, result.Source);
         Assert.Equal(0, openSubHandler.Calls);
-        Assert.Equal(0, podHandler.Calls);
+        Assert.Equal(0, keylessHandler.Calls);
     }
 }

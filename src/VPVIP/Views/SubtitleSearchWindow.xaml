@@ -71,7 +71,7 @@
                 <ComboBox x:Name="SourceCombo" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,4">
                     <ComboBoxItem Tag="auto" Content="Auto" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
                     <ComboBoxItem Tag="opensubtitles" Content="OpenSubtitles" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
-                    <ComboBoxItem Tag="podnapisi" Content="Podnapisi (No Key)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
+                    <ComboBoxItem Tag="keyless" Content="No-Key" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
                 </ComboBox>
             </StackPanel>
             <Button x:Name="SearchBtn" Grid.Column="6" Content="Search" IsDefault="True" Style="{StaticResource PrimaryTransportButtonStyle}" VerticalAlignment="Bottom" Click="Search_Click"/>

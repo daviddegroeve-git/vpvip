@@ -15,7 +15,7 @@ public enum SubtitleSearchStatus
 public enum SubtitleProviderKind
 {
     OpenSubtitles,
-    Podnapisi
+    Keyless
 }
 
 public sealed record SubtitleCandidate(

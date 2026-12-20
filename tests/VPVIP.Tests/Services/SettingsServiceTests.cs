@@ -133,7 +133,7 @@ public class SettingsServiceTests
             invalidLoaded.SubtitleProvider = "Podnapisi";
             await svc.SaveAsync(invalidLoaded);
             var roundTripped = await svc.LoadAsync();
-            Assert.Equal("podnapisi", roundTripped.SubtitleProvider);
+            Assert.Equal("keyless", roundTripped.SubtitleProvider);
         }
         finally
         {

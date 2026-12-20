@@ -110,7 +110,7 @@ public sealed class SettingsService
         return value?.Trim().ToLowerInvariant() switch
         {
             "opensubtitles" => "opensubtitles",
-            "podnapisi" => "podnapisi",
+            "keyless" or "podnapisi" or "stremio" => "keyless",
             _ => "auto"
         };
     }

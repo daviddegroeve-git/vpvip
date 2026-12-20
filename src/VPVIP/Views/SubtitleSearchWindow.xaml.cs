@@ -10,7 +10,7 @@ namespace VPVIP.Views;
 public partial class SubtitleSearchWindow : Window
 {
     private readonly OpenSubtitlesClient _client;
-    private readonly PodnapisiClient _podnapisiClient;
+    private readonly StremioSubtitlesClient _keylessClient;
     private readonly AppSettings _settings;
     private readonly string? _videoPath;
     private readonly string _initialTitle = string.Empty;
@@ -24,13 +24,13 @@ public partial class SubtitleSearchWindow : Window
 
     public SubtitleSearchWindow(
         OpenSubtitlesClient client,
-        PodnapisiClient podnapisiClient,
+        StremioSubtitlesClient keylessClient,
         AppSettings settings,
         string? videoPath)
     {
         InitializeComponent();
         _client = client;
-        _podnapisiClient = podnapisiClient;
+        _keylessClient = keylessClient;
         _settings = settings;
         _videoPath = videoPath;
 
@@ -75,8 +75,8 @@ public partial class SubtitleSearchWindow : Window
         var provider = SubtitleCoordinator.ResolveProvider(selectedSource, _settings.OpenSubtitlesApiKey);
 
         SearchBtn.IsEnabled = false;
-        StatusLabel.Text = provider == SubtitleProviderKind.Podnapisi
-            ? "Searching Podnapisi..."
+        StatusLabel.Text = provider == SubtitleProviderKind.Keyless
+            ? "Searching subtitles (no-key)..."
             : "Searching OpenSubtitles...";
         ResultsList.ItemsSource = null;
 
@@ -87,28 +87,22 @@ public partial class SubtitleSearchWindow : Window
             int? episode = int.TryParse(EpisodeBox.Text, out var ep) ? ep : null;
             var media = new ParsedMediaInfo(TitleBox.Text.Trim(), year, season, episode, season.HasValue && episode.HasValue);
 
-            SubtitleSearchOutcome outcome;
-            if (provider == SubtitleProviderKind.Podnapisi)
-            {
-                outcome = await _podnapisiClient.SearchAsync(media, LangBox.Text.Trim(), ct);
-            }
-            else
-            {
-                var matchesInitialMedia =
-                    string.Equals(TitleBox.Text.Trim(), _initialTitle, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(YearBox.Text.Trim(), _initialYear, StringComparison.Ordinal) &&
-                    string.Equals(SeasonBox.Text.Trim(), _initialSeason, StringComparison.Ordinal) &&
-                    string.Equals(EpisodeBox.Text.Trim(), _initialEpisode, StringComparison.Ordinal);
+            var matchesInitialMedia =
+                string.Equals(TitleBox.Text.Trim(), _initialTitle, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(YearBox.Text.Trim(), _initialYear, StringComparison.Ordinal) &&
+                string.Equals(SeasonBox.Text.Trim(), _initialSeason, StringComparison.Ordinal) &&
+                string.Equals(EpisodeBox.Text.Trim(), _initialEpisode, StringComparison.Ordinal);
 
-                string? hashHex = null;
-                if (matchesInitialMedia && !string.IsNullOrWhiteSpace(_videoPath))
-                {
-                    try { (hashHex, _) = await OpenSubtitlesHasher.ComputeHashAsync(_videoPath, ct); }
-                    catch { /* Ignore hash errors for small/inaccessible files */ }
-                }
-
-                outcome = await _client.SearchAsync(media, hashHex, LangBox.Text.Trim(), _settings.OpenSubtitlesApiKey, ct);
+            string? hashHex = null;
+            if (matchesInitialMedia && !string.IsNullOrWhiteSpace(_videoPath))
+            {
+                try { (hashHex, _) = await OpenSubtitlesHasher.ComputeHashAsync(_videoPath, ct); }
+                catch { /* Ignore hash errors for small/inaccessible files */ }
             }
+
+            SubtitleSearchOutcome outcome = provider == SubtitleProviderKind.Keyless
+                ? await _keylessClient.SearchAsync(media, LangBox.Text.Trim(), hashHex, ct)
+                : await _client.SearchAsync(media, hashHex, LangBox.Text.Trim(), _settings.OpenSubtitlesApiKey, ct);
             if (ct.IsCancellationRequested || _isClosed)
                 return;
 
@@ -158,8 +152,8 @@ public partial class SubtitleSearchWindow : Window
 
         try
         {
-            var content = candidate.Provider == SubtitleProviderKind.Podnapisi
-                ? await _podnapisiClient.DownloadSubtitleAsync(candidate.ExternalId ?? string.Empty, ct)
+            var content = candidate.Provider == SubtitleProviderKind.Keyless
+                ? await _keylessClient.DownloadSubtitleAsync(candidate.ExternalId ?? string.Empty, ct)
                 : await _client.DownloadSubtitleAsync(candidate.FileId, _settings.OpenSubtitlesApiKey, ct);
             if (ct.IsCancellationRequested || _isClosed)
                 return;

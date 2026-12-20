@@ -71,9 +71,9 @@
 
                         <TextBlock Text="Subtitle Search Source" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
                         <ComboBox x:Name="SubtitleProviderCombo" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16">
-                            <ComboBoxItem Tag="auto" Content="Auto (OpenSubtitles API if key set, else Podnapisi)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
+                            <ComboBoxItem Tag="auto" Content="Auto (OpenSubtitles API if key set, else No-Key)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
                             <ComboBoxItem Tag="opensubtitles" Content="OpenSubtitles API (Key required)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
-                            <ComboBoxItem Tag="podnapisi" Content="Podnapisi (No API Key)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
+                            <ComboBoxItem Tag="keyless" Content="OpenSubtitles Web / Stremio (No API Key)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
                         </ComboBox>
 
                         <TextBlock Text="OpenSubtitles.com REST API Key" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>

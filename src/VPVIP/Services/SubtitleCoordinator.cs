@@ -9,16 +9,16 @@ public sealed class SubtitleCoordinator
 {
     private readonly LocalSubtitleFinder _localFinder;
     private readonly OpenSubtitlesClient _apiClient;
-    private readonly PodnapisiClient _podnapisiClient;
+    private readonly StremioSubtitlesClient _keylessClient;
 
     public SubtitleCoordinator(
         LocalSubtitleFinder localFinder,
         OpenSubtitlesClient apiClient,
-        PodnapisiClient? podnapisiClient = null)
+        StremioSubtitlesClient? keylessClient = null)
     {
         _localFinder = localFinder;
         _apiClient = apiClient;
-        _podnapisiClient = podnapisiClient ?? new PodnapisiClient();
+        _keylessClient = keylessClient ?? new StremioSubtitlesClient();
     }
 
     public static SubtitleProviderKind ResolveProvider(AppSettings settings)
@@ -28,10 +28,10 @@ public sealed class SubtitleCoordinator
     {
         return SettingsService.NormalizeSubtitleProvider(providerSetting) switch
         {
-            "podnapisi" => SubtitleProviderKind.Podnapisi,
+            "keyless" => SubtitleProviderKind.Keyless,
             "opensubtitles" => SubtitleProviderKind.OpenSubtitles,
             _ => string.IsNullOrWhiteSpace(openSubtitlesApiKey)
-                ? SubtitleProviderKind.Podnapisi
+                ? SubtitleProviderKind.Keyless
                 : SubtitleProviderKind.OpenSubtitles
         };
     }
@@ -57,43 +57,29 @@ public sealed class SubtitleCoordinator
         if (provider == SubtitleProviderKind.OpenSubtitles && string.IsNullOrWhiteSpace(settings.OpenSubtitlesApiKey))
             return new SubtitleResolutionResult(SubtitleResolutionSource.ApiKeyMissing, null, "No local subtitles (set OpenSubtitles API key in Preferences).");
 
-        statusProgress?.Report(provider == SubtitleProviderKind.Podnapisi
-            ? "Searching Podnapisi..."
+        statusProgress?.Report(provider == SubtitleProviderKind.Keyless
+            ? "Searching subtitles (no-key)..."
             : "Searching OpenSubtitles...");
 
         var parsed = MediaFilenameParser.Parse(videoPath);
-        SubtitleSearchOutcome searchOutcome;
-        if (provider == SubtitleProviderKind.Podnapisi)
+        string? hashHex = null;
+        try
         {
-            searchOutcome = await _podnapisiClient.SearchAsync(
-                parsed,
-                settings.PreferredSubtitleLanguage,
-                ct).ConfigureAwait(false);
+            var (hash, _) = await OpenSubtitlesHasher.ComputeHashAsync(videoPath, ct).ConfigureAwait(false);
+            hashHex = hash;
         }
-        else
+        catch (OperationCanceledException)
         {
-            string? hashHex = null;
-            try
-            {
-                var (hash, _) = await OpenSubtitlesHasher.ComputeHashAsync(videoPath, ct).ConfigureAwait(false);
-                hashHex = hash;
-            }
-            catch (OperationCanceledException)
-            {
-                return new SubtitleResolutionResult(SubtitleResolutionSource.Cancelled, null, "Cancelled.");
-            }
-            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
-            {
-                // Small or inaccessible file for hashing; fall back to filename query search.
-            }
+            return new SubtitleResolutionResult(SubtitleResolutionSource.Cancelled, null, "Cancelled.");
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            // Small or inaccessible file for hashing; fall back to filename query search.
+        }
 
-            searchOutcome = await _apiClient.SearchAsync(
-                parsed,
-                hashHex,
-                settings.PreferredSubtitleLanguage,
-                settings.OpenSubtitlesApiKey,
-                ct).ConfigureAwait(false);
-        }
+        SubtitleSearchOutcome searchOutcome = provider == SubtitleProviderKind.Keyless
+            ? await _keylessClient.SearchAsync(parsed, settings.PreferredSubtitleLanguage, hashHex, ct).ConfigureAwait(false)
+            : await _apiClient.SearchAsync(parsed, hashHex, settings.PreferredSubtitleLanguage, settings.OpenSubtitlesApiKey, ct).ConfigureAwait(false);
 
         if (searchOutcome.Status == SubtitleSearchStatus.Cancelled)
             return new SubtitleResolutionResult(SubtitleResolutionSource.Cancelled, null, "Cancelled.");
@@ -113,8 +99,8 @@ public sealed class SubtitleCoordinator
             .First();
 
         statusProgress?.Report($"Downloading {best.FileName}...");
-        var srtContent = best.Provider == SubtitleProviderKind.Podnapisi
-            ? await _podnapisiClient.DownloadSubtitleAsync(best.ExternalId ?? string.Empty, ct).ConfigureAwait(false)
+        var srtContent = best.Provider == SubtitleProviderKind.Keyless
+            ? await _keylessClient.DownloadSubtitleAsync(best.ExternalId ?? string.Empty, ct).ConfigureAwait(false)
             : await _apiClient.DownloadSubtitleAsync(best.FileId, settings.OpenSubtitlesApiKey, ct).ConfigureAwait(false);
         if (ct.IsCancellationRequested)
             return new SubtitleResolutionResult(SubtitleResolutionSource.Cancelled, null, "Cancelled.");
