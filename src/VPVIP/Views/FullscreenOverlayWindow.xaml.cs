@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using VPVIP.Models;
 
 namespace VPVIP.Views;
 
@@ -10,8 +12,10 @@ public partial class FullscreenOverlayWindow : Window
     private readonly MainWindow _host;
     private bool _suppressEvents;
     private int _animVersion;
+    private WindowViewMode _currentViewMode = WindowViewMode.Normal;
 
     public bool IsUserDraggingSeek { get; private set; }
+    public bool IsViewMenuOpen { get; private set; }
 
     public FullscreenOverlayWindow(MainWindow host)
     {
@@ -70,6 +74,12 @@ public partial class FullscreenOverlayWindow : Window
         _suppressEvents = false;
     }
 
+    public void UpdateViewState(WindowViewMode viewMode, bool isFullscreen)
+    {
+        _currentViewMode = viewMode;
+        FullscreenBtn.Content = isFullscreen ? "⛶ Exit" : "⛶ Fullscreen";
+    }
+
     private void Prev_Click(object sender, RoutedEventArgs e) => _host.PlayPreviousInFolder();
     private void Rewind_Click(object sender, RoutedEventArgs e) => _host.SeekRelativeSeconds(-1);
     private void PlayPause_Click(object sender, RoutedEventArgs e) => _host.TogglePlayPause();
@@ -77,6 +87,35 @@ public partial class FullscreenOverlayWindow : Window
     private void Next_Click(object sender, RoutedEventArgs e) => _host.PlayNextInFolder();
     private void Mute_Click(object sender, RoutedEventArgs e) => _host.ToggleMute();
     private void ExitFullscreen_Click(object sender, RoutedEventArgs e) => _host.ToggleFullscreen();
+
+    private void View_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = ViewBtn,
+            Placement = PlacementMode.Top
+        };
+
+        menu.Items.Add(CreateViewMenuItem("Normal", WindowViewMode.Normal));
+        menu.Items.Add(CreateViewMenuItem("Minimal Mode", WindowViewMode.Minimal));
+        menu.Items.Add(CreateViewMenuItem("Video Frame", WindowViewMode.VideoFrame));
+
+        IsViewMenuOpen = true;
+        menu.Closed += (_, _) => IsViewMenuOpen = false;
+        menu.IsOpen = true;
+    }
+
+    private MenuItem CreateViewMenuItem(string header, WindowViewMode mode)
+    {
+        var item = new MenuItem
+        {
+            Header = header,
+            IsCheckable = true,
+            IsChecked = _currentViewMode == mode
+        };
+        item.Click += (_, _) => _host.SelectViewFromOverlay(mode);
+        return item;
+    }
 
     private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {

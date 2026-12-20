@@ -61,7 +61,8 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button x:Name="MuteBtn" Content="🔊" Style="{StaticResource TransportButtonStyle}" Click="Mute_Click"/>
                     <Slider x:Name="OverlayVolumeSlider" Width="90" Minimum="0" Maximum="100" VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged"/>
-                    <Button Content="⛶ Exit" Style="{StaticResource TransportButtonStyle}" Click="ExitFullscreen_Click"/>
+                    <Button x:Name="ViewBtn" Content="🗔 View" Style="{StaticResource TransportButtonStyle}" Click="View_Click" ToolTip="Switch view mode"/>
+                    <Button x:Name="FullscreenBtn" Content="⛶ Exit" Style="{StaticResource TransportButtonStyle}" Click="ExitFullscreen_Click" ToolTip="Toggle Fullscreen (F11)"/>
                 </StackPanel>
             </Grid>
         </Grid>

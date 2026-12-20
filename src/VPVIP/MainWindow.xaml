@@ -16,13 +16,16 @@
         DragOver="Window_DragOver"
         PreviewKeyDown="Window_PreviewKeyDown"
         MouseMove="Window_MouseMove"
-        StateChanged="Window_StateChanged">
+        StateChanged="Window_StateChanged"
+        LocationChanged="Window_LocationChanged"
+        SizeChanged="Window_SizeChanged">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32"
                       ResizeBorderThickness="6"
                       GlassFrameThickness="0"
                       CornerRadius="0"/>
     </WindowChrome.WindowChrome>
+    <Border x:Name="WindowFrameBorder" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0">
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -66,6 +69,7 @@
                 <MenuItem x:Name="FullscreenMenuItem" Header="_Fullscreen" InputGestureText="F11" IsCheckable="True" Click="Fullscreen_Click"/>
                 <MenuItem x:Name="AlwaysOnTopMenuItem" Header="_Always on Top" IsCheckable="True" Click="AlwaysOnTop_Click"/>
                 <MenuItem x:Name="MinimalModeMenuItem" Header="_Minimal Mode (Hide Menu)" InputGestureText="Ctrl+M" IsCheckable="True" Click="MinimalMode_Click"/>
+                <MenuItem x:Name="VideoFrameMenuItem" Header="Video _Frame" InputGestureText="Ctrl+Shift+M" IsCheckable="True" Click="VideoFrame_Click"/>
                 <Separator/>
                 <MenuItem x:Name="PlaylistMenuItem" Header="_Playlist" InputGestureText="Ctrl+P" IsCheckable="True" Click="TogglePlaylist_Click"/>
                 <MenuItem Header="_Attach / Detach Playlist" Click="DetachPlaylist_Click"/>
@@ -178,7 +182,9 @@
                       DragOver="Window_DragOver"
                       MouseWheel="VideoSurface_MouseWheel"
                       MouseLeftButtonDown="VideoSurface_MouseLeftButtonDown"
-                      MouseMove="Window_MouseMove"
+                      MouseMove="VideoPointer_MouseMove"
+                      MouseLeftButtonUp="VideoPointer_MouseLeftButtonUp"
+                      LostMouseCapture="VideoPointer_LostMouseCapture"
                       PreviewKeyDown="VideoOverlay_PreviewKeyDown"
                       SizeChanged="VideoOverlayGrid_SizeChanged">
                     <Grid.ContextMenu>
@@ -206,6 +212,7 @@
                             <MenuItem Header="Fullscreen" InputGestureText="F11 / Double-click" Click="Fullscreen_Click"/>
                             <MenuItem Header="Playlist" InputGestureText="Ctrl+P" Click="TogglePlaylist_Click"/>
                             <MenuItem Header="Toggle Minimal Mode" InputGestureText="Ctrl+M" Click="ContextMinimalMode_Click"/>
+                            <MenuItem x:Name="ContextVideoFrameMenuItem" Header="Video Frame" InputGestureText="Ctrl+Shift+M" IsCheckable="True" Click="ContextVideoFrame_Click"/>
                             <MenuItem Header="Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
                             <MenuItem Header="Open Folder Files..." Click="OpenFolder_Click"/>
                             <Separator/>
@@ -241,7 +248,10 @@
                             Visibility="Collapsed"
                             MouseEnter="SeekZone_MouseEnter"
                             MouseLeave="SeekZone_MouseLeave"
-                            MouseLeftButtonDown="LeftSeekZone_MouseLeftButtonDown">
+                            MouseLeftButtonDown="LeftSeekZone_MouseLeftButtonDown"
+                            MouseMove="VideoPointer_MouseMove"
+                            MouseLeftButtonUp="VideoPointer_MouseLeftButtonUp"
+                            LostMouseCapture="VideoPointer_LostMouseCapture">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
                                 <GradientStop Color="#B80C0C10" Offset="0.0"/>
@@ -270,7 +280,10 @@
                             Visibility="Collapsed"
                             MouseEnter="SeekZone_MouseEnter"
                             MouseLeave="SeekZone_MouseLeave"
-                            MouseLeftButtonDown="RightSeekZone_MouseLeftButtonDown">
+                            MouseLeftButtonDown="RightSeekZone_MouseLeftButtonDown"
+                            MouseMove="VideoPointer_MouseMove"
+                            MouseLeftButtonUp="VideoPointer_MouseLeftButtonUp"
+                            LostMouseCapture="VideoPointer_LostMouseCapture">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="1,0.5" EndPoint="0,0.5">
                                 <GradientStop Color="#B80C0C10" Offset="0.0"/>
@@ -414,4 +427,5 @@
             </Grid>
         </Border>
     </Grid>
+    </Border>
 </Window>

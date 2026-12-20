@@ -42,6 +42,16 @@ public partial class MainWindow : Window
     private long? _pendingResumePositionMs;
     private string? _pendingResumeFilePath;
     private string? _pendingResumeFolderPath;
+    private enum PointerClickTarget { None, Surface, LeftSeek, RightSeek }
+
+    private readonly VideoPointerGestureTracker _pointerTracker = new(
+        SystemParameters.MinimumHorizontalDragDistance,
+        SystemParameters.MinimumVerticalDragDistance);
+    private PointerClickTarget _pendingPointerTarget;
+
+    public WindowViewMode CurrentViewMode { get; private set; } = WindowViewMode.Normal;
+    private bool UsesFloatingOverlay => _isFullscreen || CurrentViewMode == WindowViewMode.VideoFrame;
+
     private long? _pendingSeekAfterLoadMs;
     private int _positionSaveTickCounter;
 
@@ -57,10 +67,12 @@ public partial class MainWindow : Window
         _overlayHideTimer.Tick += (_, _) =>
         {
             _overlayHideTimer.Stop();
-            if (_isFullscreen && _overlayWindow is not null && !_overlayWindow.IsMouseOver)
+            if (UsesFloatingOverlay && _overlayWindow is not null &&
+                !_overlayWindow.IsMouseOver && !_overlayWindow.IsViewMenuOpen)
             {
                 _overlayWindow.HideAnimated();
-                SetVideoCursorHidden(true);
+                if (_isFullscreen)
+                    SetVideoCursorHidden(true);
             }
         };
 
@@ -74,7 +86,7 @@ public partial class MainWindow : Window
         _minimalMenuHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _minimalMenuHideTimer.Tick += (_, _) =>
         {
-            if (!MinimalModeMenuItem.IsChecked || _isFullscreen)
+            if (CurrentViewMode != WindowViewMode.Minimal || _isFullscreen)
             {
                 _minimalMenuHideTimer.Stop();
                 return;
@@ -397,7 +409,7 @@ public partial class MainWindow : Window
             SaveCurrentPlaybackPosition();
         }
 
-        if (_isFullscreen && _overlayWindow is not null && _overlayWindow.IsVisible)
+        if (UsesFloatingOverlay && _overlayWindow is not null && _overlayWindow.IsVisible)
         {
             _overlayWindow.UpdateState(
                 elapsed, total, ratio, _mediaPlayer.IsPlaying,
@@ -613,6 +625,7 @@ public partial class MainWindow : Window
 
             TopMenuBar.Visibility = Visibility.Collapsed;
             BottomControlBar.Visibility = Visibility.Collapsed;
+            WindowFrameBorder.BorderThickness = new Thickness(0);
             if (!_isPlaylistPinned)
                 HideDockedPlaylistUi();
             RootGrid.Margin = new Thickness(0);
@@ -626,6 +639,7 @@ public partial class MainWindow : Window
             FullscreenMenuItem.IsChecked = true;
 
             _overlayWindow ??= new FullscreenOverlayWindow(this) { Owner = this };
+            _overlayWindow.UpdateViewState(CurrentViewMode, true);
             PositionOverlay();
             _overlayWindow.ShowAnimated();
             _overlayHideTimer.Start();
@@ -640,17 +654,9 @@ public partial class MainWindow : Window
             WindowStyle = _savedWindowStyle;
             ResizeMode = _savedResizeMode;
             WindowState = _savedWindowState;
-            System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
-            {
-                CaptionHeight = 32,
-                ResizeBorderThickness = new Thickness(6),
-                GlassFrameThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(0)
-            });
-            TopMenuBar.Visibility = MinimalModeMenuItem.IsChecked ? Visibility.Collapsed : Visibility.Visible;
-            BottomControlBar.Visibility = Visibility.Visible;
             _isFullscreen = false;
             FullscreenMenuItem.IsChecked = false;
+            SetViewMode(CurrentViewMode);
             UpdateMaximizedChromeMargin();
             if (_isPlaylistVisible && !_settings.PlaylistDetached)
                 ShowDockedPlaylistUi();
@@ -662,6 +668,18 @@ public partial class MainWindow : Window
         UpdateMaximizedChromeMargin();
         if (MaxRestoreBtn is not null)
             MaxRestoreBtn.Content = WindowState == WindowState.Maximized ? "❐" : "□";
+    }
+
+    private void Window_LocationChanged(object? sender, EventArgs e)
+    {
+        if (CurrentViewMode == WindowViewMode.VideoFrame && !_isFullscreen)
+            PositionOverlay();
+    }
+
+    private void Window_SizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (CurrentViewMode == WindowViewMode.VideoFrame && !_isFullscreen)
+            PositionOverlay();
     }
 
     private void UpdateMaximizedChromeMargin()
@@ -898,38 +916,97 @@ public partial class MainWindow : Window
 
     private void Fullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
     private void AlwaysOnTop_Click(object sender, RoutedEventArgs e) => Topmost = AlwaysOnTopMenuItem.IsChecked;
-    private void MinimalMode_Click(object sender, RoutedEventArgs e)
+    public void SetViewMode(WindowViewMode mode)
     {
+        CurrentViewMode = mode;
+        MinimalModeMenuItem.IsChecked = mode == WindowViewMode.Minimal;
+        VideoFrameMenuItem.IsChecked = mode == WindowViewMode.VideoFrame;
+        ContextVideoFrameMenuItem.IsChecked = mode == WindowViewMode.VideoFrame;
+
         _minimalMenuHideTimer.Stop();
         _fullscreenPlaylistHideTimer.Stop();
-        TopMenuBar.Visibility = MinimalModeMenuItem.IsChecked ? Visibility.Collapsed : Visibility.Visible;
-        if (MinimalModeMenuItem.IsChecked)
-            SetStatus("Minimal mode: hover top edge or press Alt for menu");
+
+        if (_isFullscreen)
+        {
+            _overlayWindow?.UpdateViewState(mode, true);
+            return;
+        }
+
+        TopMenuBar.Visibility = mode == WindowViewMode.Normal ? Visibility.Visible : Visibility.Collapsed;
+        BottomControlBar.Visibility = mode == WindowViewMode.VideoFrame ? Visibility.Collapsed : Visibility.Visible;
+        WindowFrameBorder.BorderThickness = mode == WindowViewMode.VideoFrame ? new Thickness(1) : new Thickness(0);
+
+        System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
+        {
+            CaptionHeight = mode == WindowViewMode.VideoFrame ? 0 : 32,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0)
+        });
+
+        if (mode == WindowViewMode.VideoFrame)
+        {
+            if (!_isPlaylistPinned)
+                HideDockedPlaylistUi();
+
+            _overlayWindow ??= new FullscreenOverlayWindow(this) { Owner = this };
+            _overlayWindow.UpdateViewState(mode, false);
+            PositionOverlay();
+            _overlayWindow.ShowAnimated();
+            _overlayHideTimer.Stop();
+            _overlayHideTimer.Start();
+            SetStatus("Video frame: drag video to move, move mouse for controls");
+        }
+        else
+        {
+            _overlayHideTimer.Stop();
+            _overlayWindow?.Hide();
+            SetVideoCursorHidden(false);
+            if (_isPlaylistVisible && !_settings.PlaylistDetached)
+                ShowDockedPlaylistUi();
+            if (mode == WindowViewMode.Minimal)
+                SetStatus("Minimal mode: hover top edge or press Alt for menu");
+        }
     }
 
-    private void ContextMinimalMode_Click(object sender, RoutedEventArgs e)
+    public void SelectViewFromOverlay(WindowViewMode mode)
     {
-        MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked;
-        MinimalMode_Click(sender, e);
+        CurrentViewMode = mode;
+        if (_isFullscreen)
+            ToggleFullscreen();
+        else
+            SetViewMode(mode);
     }
+
+    private void MinimalMode_Click(object sender, RoutedEventArgs e) =>
+        SetViewMode(CurrentViewMode == WindowViewMode.Minimal ? WindowViewMode.Normal : WindowViewMode.Minimal);
+
+    private void ContextMinimalMode_Click(object sender, RoutedEventArgs e) =>
+        SetViewMode(CurrentViewMode == WindowViewMode.Minimal ? WindowViewMode.Normal : WindowViewMode.Minimal);
+
+    private void VideoFrame_Click(object sender, RoutedEventArgs e) =>
+        SetViewMode(CurrentViewMode == WindowViewMode.VideoFrame ? WindowViewMode.Normal : WindowViewMode.VideoFrame);
+
+    private void ContextVideoFrame_Click(object sender, RoutedEventArgs e) =>
+        SetViewMode(CurrentViewMode == WindowViewMode.VideoFrame ? WindowViewMode.Normal : WindowViewMode.VideoFrame);
 
     private void TopMenuHoverZone_MouseEnter(object sender, MouseEventArgs e)
     {
-        if (MinimalModeMenuItem.IsChecked && !_isFullscreen)
+        if (CurrentViewMode == WindowViewMode.Minimal && !_isFullscreen)
         {
             TopMenuBar.Visibility = Visibility.Visible;
             _minimalMenuHideTimer.Stop();
-        _fullscreenPlaylistHideTimer.Stop();
+            _fullscreenPlaylistHideTimer.Stop();
             _minimalMenuHideTimer.Start();
         }
     }
 
     private void TopMenuBar_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (MinimalModeMenuItem.IsChecked && !_isFullscreen)
+        if (CurrentViewMode == WindowViewMode.Minimal && !_isFullscreen)
         {
             _minimalMenuHideTimer.Stop();
-        _fullscreenPlaylistHideTimer.Stop();
+            _fullscreenPlaylistHideTimer.Stop();
             _minimalMenuHideTimer.Start();
         }
     }
@@ -1053,14 +1130,90 @@ public partial class MainWindow : Window
     {
         if (e.ClickCount == 2)
         {
+            _pointerTracker.Cancel();
+            _pendingPointerTarget = PointerClickTarget.None;
             ToggleFullscreen();
+            e.Handled = true;
             return;
         }
 
+        if (CurrentViewMode == WindowViewMode.VideoFrame && !_isFullscreen)
+        {
+            BeginVideoPointerPress(sender, e, PointerClickTarget.Surface);
+            return;
+        }
+
+        FocusVideoSurface(sender);
+    }
+
+    private void FocusVideoSurface(object sender)
+    {
         Activate();
         Focus();
         if (sender is IInputElement el)
             Keyboard.Focus(el);
+    }
+
+    private void BeginVideoPointerPress(object sender, MouseButtonEventArgs e, PointerClickTarget target)
+    {
+        _pendingPointerTarget = target;
+        _pointerTracker.BeginPress(e.GetPosition(this));
+        if (sender is IInputElement el)
+            el.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void VideoPointer_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed &&
+            CurrentViewMode == WindowViewMode.VideoFrame &&
+            !_isFullscreen &&
+            _pointerTracker.ShouldStartDrag(e.GetPosition(this)))
+        {
+            if (sender is IInputElement el && el.IsMouseCaptured)
+                el.ReleaseMouseCapture();
+            _pendingPointerTarget = PointerClickTarget.None;
+            DragMove();
+            return;
+        }
+
+        Window_MouseMove(sender, e);
+    }
+
+    private void VideoPointer_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is IInputElement el && el.IsMouseCaptured)
+            el.ReleaseMouseCapture();
+
+        var target = _pendingPointerTarget;
+        _pendingPointerTarget = PointerClickTarget.None;
+
+        if (!_pointerTracker.CompleteClick())
+            return;
+
+        switch (target)
+        {
+            case PointerClickTarget.Surface:
+                FocusVideoSurface(sender);
+                break;
+            case PointerClickTarget.LeftSeek:
+                SeekRelativeSeconds(-1);
+                Activate();
+                Focus();
+                break;
+            case PointerClickTarget.RightSeek:
+                SeekRelativeSeconds(+1);
+                Activate();
+                Focus();
+                break;
+        }
+        e.Handled = true;
+    }
+
+    private void VideoPointer_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        _pointerTracker.Cancel();
+        _pendingPointerTarget = PointerClickTarget.None;
     }
 
     private void VideoOverlay_PreviewKeyDown(object sender, KeyEventArgs e) => HandleShortcutKey(e);
@@ -1134,7 +1287,14 @@ public partial class MainWindow : Window
     {
         if (e.ClickCount == 2)
         {
+            _pointerTracker.Cancel();
+            _pendingPointerTarget = PointerClickTarget.None;
             ToggleFullscreen();
+        }
+        else if (CurrentViewMode == WindowViewMode.VideoFrame && !_isFullscreen)
+        {
+            BeginVideoPointerPress(sender, e, PointerClickTarget.LeftSeek);
+            return;
         }
         else
         {
@@ -1149,7 +1309,14 @@ public partial class MainWindow : Window
     {
         if (e.ClickCount == 2)
         {
+            _pointerTracker.Cancel();
+            _pendingPointerTarget = PointerClickTarget.None;
             ToggleFullscreen();
+        }
+        else if (CurrentViewMode == WindowViewMode.VideoFrame && !_isFullscreen)
+        {
+            BeginVideoPointerPress(sender, e, PointerClickTarget.RightSeek);
+            return;
         }
         else
         {
@@ -1162,10 +1329,11 @@ public partial class MainWindow : Window
 
     private void Window_MouseMove(object sender, MouseEventArgs e)
     {
-        if (_isFullscreen && _overlayWindow is not null)
+        if (UsesFloatingOverlay && _overlayWindow is not null)
         {
             PositionOverlay();
-            SetVideoCursorHidden(false);
+            if (_isFullscreen)
+                SetVideoCursorHidden(false);
             if (!_overlayWindow.IsVisible || _overlayWindow.RootBorder.Opacity < 0.99)
                 _overlayWindow.ShowAnimated();
             _overlayHideTimer.Stop();
@@ -1209,7 +1377,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (MinimalModeMenuItem.IsChecked && !_isFullscreen &&
+        if (CurrentViewMode == WindowViewMode.Minimal && !_isFullscreen &&
             (e.Key is Key.LeftAlt or Key.RightAlt || (e.Key == Key.System && e.SystemKey is Key.LeftAlt or Key.RightAlt)))
         {
             if (TopMenuBar.Visibility != Visibility.Visible)
@@ -1255,8 +1423,10 @@ public partial class MainWindow : Window
                 AlwaysOnTop_Click(this, e);
                 break;
             case ShortcutIds.MinimalMode:
-                MinimalModeMenuItem.IsChecked = !MinimalModeMenuItem.IsChecked;
-                MinimalMode_Click(this, e);
+                SetViewMode(CurrentViewMode == WindowViewMode.Minimal ? WindowViewMode.Normal : WindowViewMode.Minimal);
+                break;
+            case ShortcutIds.VideoFrame:
+                SetViewMode(CurrentViewMode == WindowViewMode.VideoFrame ? WindowViewMode.Normal : WindowViewMode.VideoFrame);
                 break;
             case ShortcutIds.PlayPause: TogglePlayPause(); break;
             case ShortcutIds.Stop: Stop_Click(this, e); break;
