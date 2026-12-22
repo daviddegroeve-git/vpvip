@@ -48,4 +48,21 @@
     <Visibility x:Key="SpatialAuraVisibility">Collapsed</Visibility>
     <Visibility x:Key="EditorialRuleVisibility">Visible</Visibility>
     <Visibility x:Key="HudReticleVisibility">Collapsed</Visibility>
+
+    <!-- Keyboard Map Skin Tokens -->
+    <SolidColorBrush x:Key="KeycapBgBrush" Color="#181512"/>
+    <SolidColorBrush x:Key="KeycapBorderBrush" Color="#38D4AF7D"/>
+    <SolidColorBrush x:Key="KeycapActiveBgBrush" Color="#30D4AF7D"/>
+    <SolidColorBrush x:Key="KeycapActiveBorderBrush" Color="#D4AF7D"/>
+    <SolidColorBrush x:Key="KeycapComboBgBrush" Color="#26A39888"/>
+    <SolidColorBrush x:Key="KeycapComboBorderBrush" Color="#C2A373"/>
+    <SolidColorBrush x:Key="KeycapModifierBgBrush" Color="#211C17"/>
+    <SolidColorBrush x:Key="KeycapOccupiedBgBrush" Color="#38DC2626"/>
+    <SolidColorBrush x:Key="KeycapOccupiedBorderBrush" Color="#EF4444"/>
+    <SolidColorBrush x:Key="KeycapSelectedBorderBrush" Color="#22C55E"/>
+    <SolidColorBrush x:Key="CalloutBadgeBgBrush" Color="#F2141210"/>
+    <SolidColorBrush x:Key="CalloutLeaderBrush" Color="#B0D4AF7D"/>
+    <SolidColorBrush x:Key="CalloutComboLeaderBrush" Color="#99A39888"/>
+    <CornerRadius x:Key="KeycapCornerRadius">2</CornerRadius>
+    <CornerRadius x:Key="CalloutCornerRadius">2</CornerRadius>
 </ResourceDictionary>
