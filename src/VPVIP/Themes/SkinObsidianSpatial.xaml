@@ -1,0 +1,51 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Skin 01: Obsidian Spatial (VisionOS Smoked Glass + Ice Cyan + Ambient Aura) -->
+    <SolidColorBrush x:Key="BgPrimary" Color="#07080C"/>
+    <SolidColorBrush x:Key="BgSurface" Color="#CC121620"/>
+    <SolidColorBrush x:Key="BgElevated" Color="#26FFFFFF"/>
+    <SolidColorBrush x:Key="BorderSubtle" Color="#24FFFFFF"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#94A3B8"/>
+
+    <SolidColorBrush x:Key="AccentBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#0284C7"/>
+    <SolidColorBrush x:Key="AccentForegroundBrush" Color="#07080C"/>
+
+    <SolidColorBrush x:Key="ButtonPressedBgBrush" Color="#38FFFFFF"/>
+    <SolidColorBrush x:Key="SliderTrackBgBrush" Color="#2BFFFFFF"/>
+    <SolidColorBrush x:Key="ControlBarBgBrush" Color="#B8121620"/>
+    <SolidColorBrush x:Key="ControlBarBorderBrush" Color="#28FFFFFF"/>
+    <SolidColorBrush x:Key="OverlayBgBrush" Color="#CC121620"/>
+    <SolidColorBrush x:Key="OsdBgBrush" Color="#CC0F172A"/>
+    <SolidColorBrush x:Key="EmptyStateBgBrush" Color="#B8121620"/>
+    <SolidColorBrush x:Key="EmptyStateBorderBrush" Color="#2B38BDF8"/>
+    <SolidColorBrush x:Key="EndBannerBgBrush" Color="#CC0F172A"/>
+
+    <!-- Typography -->
+    <FontFamily x:Key="AppFontFamily">Segoe UI Variable, Segoe UI, Arial</FontFamily>
+    <FontFamily x:Key="TitleFontFamily">Segoe UI Variable, Segoe UI, Arial</FontFamily>
+
+    <!-- Geometry & Layout -->
+    <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
+    <CornerRadius x:Key="PrimaryButtonCornerRadius">16</CornerRadius>
+    <CornerRadius x:Key="PanelCornerRadius">16</CornerRadius>
+    <CornerRadius x:Key="ControlBarCornerRadius">16</CornerRadius>
+    <Thickness x:Key="ControlBarMargin">16,0,16,12</Thickness>
+    <Thickness x:Key="ControlBarBorderThickness">1</Thickness>
+    <CornerRadius x:Key="TopBarCornerRadius">12</CornerRadius>
+    <Thickness x:Key="TopBarMargin">12,8,12,4</Thickness>
+    <Thickness x:Key="TopBarBorderThickness">1</Thickness>
+    <Thickness x:Key="PlaylistCardMargin">8,4,12,6</Thickness>
+
+    <sys:Double x:Key="SeekTrackHeight">5</sys:Double>
+    <sys:Double x:Key="SeekThumbSize">14</sys:Double>
+
+    <!-- Skin-specific Visual Layers -->
+    <Visibility x:Key="SpatialAuraVisibility">Visible</Visibility>
+    <Visibility x:Key="EditorialRuleVisibility">Collapsed</Visibility>
+    <Visibility x:Key="HudReticleVisibility">Collapsed</Visibility>
+</ResourceDictionary>

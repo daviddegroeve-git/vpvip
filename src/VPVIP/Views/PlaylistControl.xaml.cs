@@ -38,12 +38,21 @@ public partial class PlaylistControl : UserControl
     public void SetContinuousPlay(bool enabled)
     {
         IsContinuousPlay = enabled;
-        ContinuousPlayBtn.Content = enabled ? "↻ Continuous: On" : "↻ Continuous: Off";
+        ContinuousPlayBtn.ToolTip = enabled
+            ? "Continuous Play: On (automatically play next file)"
+            : "Continuous Play: Off (stop after current file)";
         ContinuousPlayBtn.Style = (Style)FindResource(enabled ? "PrimaryTransportButtonStyle" : "TransportButtonStyle");
     }
 
-    public void SetDetachedState(bool isDetached) =>
-        DetachDockBtn.Content = isDetached ? "Attach" : "Detach";
+    public void SetDetachedState(bool isDetached)
+    {
+        DetachDockBtn.ToolTip = isDetached
+            ? "Attach playlist to main window"
+            : "Detach playlist into floating window";
+        DetachDockIcon.Data = System.Windows.Media.Geometry.Parse(isDetached
+            ? "M19,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.9 20.1,3 19,3M19,19H5V5H19V19M17,17H11V15H13.59L9.29,10.71L10.71,9.29L15,13.59V11H17V17Z"
+            : "M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z");
+    }
 
     public void HighlightPlayingFile(string? filePath)
     {

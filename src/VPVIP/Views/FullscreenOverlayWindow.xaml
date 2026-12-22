@@ -10,10 +10,10 @@
         MouseWheel="Overlay_MouseWheel"
         Height="92">
     <Border x:Name="RootBorder"
-            Background="#E618181B"
-            BorderBrush="#323238"
+            Background="{DynamicResource OverlayBgBrush}"
+            BorderBrush="{DynamicResource ControlBarBorderBrush}"
             BorderThickness="1"
-            CornerRadius="10"
+            CornerRadius="{DynamicResource ControlBarCornerRadius}"
             Margin="24,0,24,16"
             Padding="14,8"
             Opacity="0">
@@ -32,25 +32,25 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="ElapsedText" Grid.Column="0" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock x:Name="ElapsedText" Grid.Column="0" Text="00:00:00" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <Slider x:Name="OverlaySeekSlider" Grid.Column="1" Minimum="0" Maximum="1000" VerticalAlignment="Center"
                         IsMoveToPointEnabled="True"
                         PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
                         PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"
                         LostMouseCapture="SeekSlider_LostMouseCapture"/>
-                <TextBlock x:Name="TotalText" Grid.Column="2" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBlock x:Name="TotalText" Grid.Column="2" Text="00:00:00" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
             </Grid>
 
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="StatusText" Grid.Column="0" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="StatusText" Grid.Column="0" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
                     <Button Content="⏮ Prev" Style="{StaticResource TransportButtonStyle}" Click="Prev_Click"/>
                     <Button Content="↺ -10s" Style="{StaticResource TransportButtonStyle}" Click="Rewind_Click"/>
                     <Button x:Name="PlayPauseBtn" Content="▶ Play" Style="{StaticResource PrimaryTransportButtonStyle}" Click="PlayPause_Click"/>

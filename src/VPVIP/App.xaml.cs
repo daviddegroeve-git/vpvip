@@ -18,6 +18,9 @@ public partial class App : Application
         try
         {
             base.OnStartup(e);
+            var settings = new VPVIP.Services.SettingsService().Load();
+            VPVIP.Services.SkinService.ApplySkin(this, settings.Skin);
+
             var initialFile = e.Args.Length > 0 ? e.Args[0] : null;
             var mainWindow = new MainWindow(initialFile);
             MainWindow = mainWindow;

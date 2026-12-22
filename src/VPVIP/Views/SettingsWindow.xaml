@@ -8,22 +8,23 @@
         MinWidth="500"
         MinHeight="420"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgPrimary}"
-        Foreground="{StaticResource TextPrimary}"
-        BorderBrush="{StaticResource BorderSubtle}"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource TextPrimary}"
+        BorderBrush="{DynamicResource BorderSubtle}"
+        FontFamily="{DynamicResource AppFontFamily}"
         BorderThickness="1">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
     </WindowChrome.WindowChrome>
     <Window.Resources>
         <Style TargetType="TabControl">
-            <Setter Property="Background" Value="{StaticResource BgPrimary}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+            <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
             <Setter Property="BorderThickness" Value="0,1,0,0"/>
         </Style>
         <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
-            <Setter Property="Background" Value="{StaticResource BgPrimary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
+            <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
             <Setter Property="Padding" Value="14,8"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Template">
@@ -34,11 +35,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -54,9 +55,9 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Height="32">
+        <Border Grid.Row="0" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Height="32">
             <Grid>
-                <TextBlock Text="Preferences — VPVIP" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"/>
+                <TextBlock Text="Preferences — VPVIP" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"/>
                 <Button Content="✕" Style="{StaticResource ChromeCloseButtonStyle}" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True" Click="Cancel_Click" ToolTip="Close"/>
             </Grid>
         </Border>
@@ -66,39 +67,43 @@
             <TabItem Header="General &amp; Subtitles">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,14,4,4">
                     <StackPanel>
-                        <TextBlock Text="Preferred Subtitle Language (ISO 639-1, e.g. en, es, fr)" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
-                        <TextBox x:Name="LanguageBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16"/>
+                        <TextBlock Text="Appearance Skin" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="SkinCombo" DisplayMemberPath="DisplayName" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,4" SelectionChanged="SkinCombo_SelectionChanged"/>
+                        <TextBlock x:Name="SkinDescriptionText" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,0,0,16" TextWrapping="Wrap"/>
 
-                        <TextBlock Text="Subtitle Search Source" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="SubtitleProviderCombo" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16">
-                            <ComboBoxItem Tag="auto" Content="Auto (OpenSubtitles API if key set, else No-Key)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
-                            <ComboBoxItem Tag="opensubtitles" Content="OpenSubtitles API (Key required)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
-                            <ComboBoxItem Tag="keyless" Content="OpenSubtitles Web / Stremio (No API Key)" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock Text="Preferred Subtitle Language (ISO 639-1, e.g. en, es, fr)" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+                        <TextBox x:Name="LanguageBox" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16"/>
+
+                        <TextBlock Text="Subtitle Search Source" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="SubtitleProviderCombo" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16">
+                            <ComboBoxItem Tag="auto" Content="Auto (OpenSubtitles API if key set, else No-Key)" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}"/>
+                            <ComboBoxItem Tag="opensubtitles" Content="OpenSubtitles API (Key required)" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}"/>
+                            <ComboBoxItem Tag="keyless" Content="OpenSubtitles Web / Stremio (No API Key)" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}"/>
                         </ComboBox>
 
-                        <TextBlock Text="OpenSubtitles.com REST API Key" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
-                        <TextBox x:Name="ApiKeyBox" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="8,6" Margin="0,0,0,6"/>
-                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,16">
+                        <TextBlock Text="OpenSubtitles.com REST API Key" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+                        <TextBox x:Name="ApiKeyBox" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,6"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,16">
                             <Run Text="Get a free API key at "/>
                             <Hyperlink NavigateUri="https://www.opensubtitles.com/consumers"
                                        RequestNavigate="OpenSubtitlesLink_RequestNavigate"
-                                       Foreground="{StaticResource AccentBrush}">
+                                       Foreground="{DynamicResource AccentBrush}">
                                 <Run Text="opensubtitles.com/consumers"/>
                             </Hyperlink>
                             <Run Text=" (optional if you only use embedded or local subtitle files)."/>
                         </TextBlock>
 
-                        <CheckBox x:Name="AutoFetchCheck" Content="Automatically search &amp; download subtitles when none are found locally" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+                        <CheckBox x:Name="AutoFetchCheck" Content="Automatically search &amp; download subtitles when none are found locally" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
 
-                        <CheckBox x:Name="RememberPositionCheck" Content="Remember last playback position for each file" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+                        <CheckBox x:Name="RememberPositionCheck" Content="Remember last playback position for each file" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
 
-                        <CheckBox x:Name="AutoPlayNextCheck" Content="Continuous play (automatically play next file when finished)" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+                        <CheckBox x:Name="AutoPlayNextCheck" Content="Continuous play (automatically play next file when finished)" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
 
-                        <CheckBox x:Name="PlaylistDetachedCheck" Content="Detach playlist into a separate window by default" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+                        <CheckBox x:Name="PlaylistDetachedCheck" Content="Detach playlist into a separate window by default" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,16">
-                            <TextBlock Text="Seek step (seconds):" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <TextBox x:Name="SeekStepBox" Width="64" Background="{StaticResource BgSurface}" Foreground="{StaticResource TextPrimary}" BorderBrush="{StaticResource BorderSubtle}" Padding="6,4"/>
+                            <TextBlock Text="Seek step (seconds):" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBox x:Name="SeekStepBox" Width="64" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="6,4"/>
                         </StackPanel>
 
                         <Button x:Name="ClearPositionsBtn" Content="Clear Saved Positions &amp; Ignored Files" Style="{StaticResource TransportButtonStyle}" HorizontalAlignment="Left" Click="ClearPositions_Click"/>
@@ -122,7 +127,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="ShortcutsHintText" Grid.Column="0"
                                    Text="Showing common shortcuts. Click a box and press any key combination."
-                                   Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                   Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
                         <Button x:Name="ToggleAdvancedBtn" Grid.Column="1" Content="Advanced..." Style="{StaticResource TransportButtonStyle}" Click="ToggleAdvanced_Click" Margin="8,0,4,0"/>
                         <Button Grid.Column="2" Content="Reset Defaults" Style="{StaticResource TransportButtonStyle}" Click="ResetShortcuts_Click"/>
                     </Grid>

@@ -118,7 +118,14 @@ public partial class MainWindow
     partial void OnSearchSubtitlesRequested()
     {
         var dlg = new SubtitleSearchWindow(_openSubtitlesClient, _keylessClient, _settings, _currentFilePath) { Owner = this };
-        if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.SelectedSubtitlePath))
+        var result = dlg.ShowDialog();
+        if (dlg.UpdatedSettings is not null)
+        {
+            _settings = dlg.UpdatedSettings;
+            ApplySettingsToUi();
+            _ = _settingsService.SaveAsync(_settings);
+        }
+        if (result == true && !string.IsNullOrWhiteSpace(dlg.SelectedSubtitlePath))
             AttachSubtitleFile(dlg.SelectedSubtitlePath);
     }
 

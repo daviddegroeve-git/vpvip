@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Navigation;
 using Microsoft.Win32;
 using VPVIP.Models;
 using VPVIP.Services;
@@ -11,7 +13,7 @@ public partial class SubtitleSearchWindow : Window
 {
     private readonly OpenSubtitlesClient _client;
     private readonly StremioSubtitlesClient _keylessClient;
-    private readonly AppSettings _settings;
+    private AppSettings _settings;
     private readonly string? _videoPath;
     private readonly string _initialTitle = string.Empty;
     private readonly string _initialYear = string.Empty;
@@ -21,6 +23,7 @@ public partial class SubtitleSearchWindow : Window
     private bool _isClosed;
 
     public string? SelectedSubtitlePath { get; private set; }
+    public AppSettings? UpdatedSettings { get; private set; }
 
     public SubtitleSearchWindow(
         OpenSubtitlesClient client,
@@ -35,17 +38,7 @@ public partial class SubtitleSearchWindow : Window
         _videoPath = videoPath;
 
         LangBox.Text = settings.PreferredSubtitleLanguage;
-        var normalizedProvider = SettingsService.NormalizeSubtitleProvider(settings.SubtitleProvider);
-        foreach (ComboBoxItem item in SourceCombo.Items)
-        {
-            if (string.Equals(item.Tag as string, normalizedProvider, StringComparison.OrdinalIgnoreCase))
-            {
-                SourceCombo.SelectedItem = item;
-                break;
-            }
-        }
-        if (SourceCombo.SelectedItem is null)
-            SourceCombo.SelectedIndex = 0;
+        SelectSourceInCombo(settings.SubtitleProvider);
         if (!string.IsNullOrWhiteSpace(videoPath))
         {
             var parsed = MediaFilenameParser.Parse(videoPath);
@@ -75,6 +68,7 @@ public partial class SubtitleSearchWindow : Window
         var provider = SubtitleCoordinator.ResolveProvider(selectedSource, _settings.OpenSubtitlesApiKey);
 
         SearchBtn.IsEnabled = false;
+        ApiHintBanner.Visibility = Visibility.Collapsed;
         StatusLabel.Text = provider == SubtitleProviderKind.Keyless
             ? "Searching subtitles (no-key)..."
             : "Searching OpenSubtitles...";
@@ -112,10 +106,26 @@ public partial class SubtitleSearchWindow : Window
                 if (outcome.Results.Count > 0)
                     ResultsList.SelectedIndex = 0;
                 StatusLabel.Text = $"Found {outcome.Results.Count} subtitle(s).";
+
+                if (outcome.Results.Count == 0 && provider == SubtitleProviderKind.Keyless)
+                {
+                    ApiHintTitle.Text = "No subtitles found via No-Key source — Configure API for better results";
+                    ApiHintBanner.Visibility = Visibility.Visible;
+                }
             }
             else
             {
                 StatusLabel.Text = outcome.ErrorMessage ?? outcome.Status.ToString();
+                if (provider == SubtitleProviderKind.Keyless)
+                {
+                    ApiHintTitle.Text = "No-Key search returned no results — Configure API for better results";
+                    ApiHintBanner.Visibility = Visibility.Visible;
+                }
+                else if (outcome.Status == SubtitleSearchStatus.ApiKeyMissing)
+                {
+                    ApiHintTitle.Text = "OpenSubtitles API key required";
+                    ApiHintBanner.Visibility = Visibility.Visible;
+                }
             }
         }
         catch (OperationCanceledException)
@@ -187,6 +197,43 @@ public partial class SubtitleSearchWindow : Window
                 _cts = null;
             cts.Dispose();
         }
+    }
+
+    private void SelectSourceInCombo(string? providerSetting)
+    {
+        var normalizedProvider = SettingsService.NormalizeSubtitleProvider(providerSetting);
+        foreach (ComboBoxItem item in SourceCombo.Items)
+        {
+            if (string.Equals(item.Tag as string, normalizedProvider, StringComparison.OrdinalIgnoreCase))
+            {
+                SourceCombo.SelectedItem = item;
+                return;
+            }
+        }
+        SourceCombo.SelectedIndex = 0;
+    }
+
+    private void ConfigApi_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SettingsWindow(_settings, initialTabIndex: 0, focusApiKey: true) { Owner = this };
+        if (dlg.ShowDialog() == true)
+        {
+            _settings = dlg.UpdatedSettings;
+            UpdatedSettings = dlg.UpdatedSettings;
+            LangBox.Text = _settings.PreferredSubtitleLanguage;
+            SelectSourceInCombo(_settings.SubtitleProvider);
+            _ = RunSearchAsync();
+        }
+    }
+
+    private void OpenSubtitlesLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch { }
+        e.Handled = true;
     }
 
     private void LoadLocal_Click(object sender, RoutedEventArgs e)

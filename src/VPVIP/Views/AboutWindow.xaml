@@ -7,9 +7,10 @@
         Height="300"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="{StaticResource BgPrimary}"
-        Foreground="{StaticResource TextPrimary}"
-        BorderBrush="{StaticResource BorderSubtle}"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource TextPrimary}"
+        BorderBrush="{DynamicResource BorderSubtle}"
+        FontFamily="{DynamicResource AppFontFamily}"
         BorderThickness="1">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/>
@@ -20,9 +21,9 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,0,1" Height="32">
+        <Border Grid.Row="0" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Height="32">
             <Grid>
-                <TextBlock Text="About VPVIP" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"/>
+                <TextBlock Text="About VPVIP" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"/>
                 <Button Content="✕" Style="{StaticResource ChromeCloseButtonStyle}" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click" ToolTip="Close"/>
             </Grid>
         </Border>
@@ -34,9 +35,9 @@
                    RenderOptions.BitmapScalingMode="HighQuality"
                    HorizontalAlignment="Center"
                    Margin="0,0,0,12"/>
-            <TextBlock Text="VPVIP" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{StaticResource TextPrimary}"/>
-            <TextBlock Text="Video Player Very Important Playlists" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}" Margin="0,2,0,10"/>
-            <TextBlock Text="Powered by LibVLCSharp &amp; OpenSubtitles" FontSize="12" HorizontalAlignment="Center" Foreground="{StaticResource TextMuted}" Margin="0,0,0,18"/>
+            <TextBlock Text="VPVIP" FontFamily="{DynamicResource TitleFontFamily}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
+            <TextBlock Text="Video Player Very Important Playlists" FontSize="13" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,10"/>
+            <TextBlock Text="Powered by LibVLCSharp &amp; OpenSubtitles" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,18"/>
             <Button Content="Close" Style="{StaticResource PrimaryTransportButtonStyle}" Width="90" HorizontalAlignment="Center" Click="Close_Click"/>
         </StackPanel>
     </Grid>

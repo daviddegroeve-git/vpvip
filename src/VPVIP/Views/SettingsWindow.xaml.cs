@@ -13,14 +13,18 @@ public partial class SettingsWindow : Window
 {
     private bool _showAdvanced;
     private readonly Dictionary<string, string> _workingShortcuts;
+    private readonly string _originalSkin;
+    private bool _suppressSkinPreview;
 
     public AppSettings UpdatedSettings { get; }
 
-    public SettingsWindow(AppSettings current, int initialTabIndex = 0)
+    public SettingsWindow(AppSettings current, int initialTabIndex = 0, bool focusApiKey = false)
     {
         InitializeComponent();
         if (initialTabIndex >= 0 && initialTabIndex < SettingsTabs.Items.Count)
             SettingsTabs.SelectedIndex = initialTabIndex;
+        if (focusApiKey)
+            Loaded += (_, _) => { ApiKeyBox.Focus(); ApiKeyBox.SelectAll(); };
         _workingShortcuts = current.Shortcuts is null
             ? []
             : new Dictionary<string, string>(current.Shortcuts);
@@ -37,6 +41,7 @@ public partial class SettingsWindow : Window
             RememberLastPosition = current.RememberLastPosition,
             AutoPlayNext = current.AutoPlayNext,
             PlaylistDetached = current.PlaylistDetached,
+            Skin = SkinService.NormalizeSkinId(current.Skin),
             RecentFiles = [.. current.RecentFiles],
             Shortcuts = new Dictionary<string, string>(_workingShortcuts),
             LastPositions = current.LastPositions is null ? [] : new Dictionary<string, long>(current.LastPositions),
@@ -44,6 +49,14 @@ public partial class SettingsWindow : Window
             LastFolderFiles = current.LastFolderFiles is null ? [] : new Dictionary<string, string>(current.LastFolderFiles),
             NeverAskResumeFolders = current.NeverAskResumeFolders is null ? [] : [.. current.NeverAskResumeFolders]
         };
+
+        _originalSkin = UpdatedSettings.Skin;
+        _suppressSkinPreview = true;
+        SkinCombo.ItemsSource = SkinService.Catalog;
+        var currentSkin = SkinService.GetSkin(_originalSkin);
+        SkinCombo.SelectedItem = currentSkin;
+        SkinDescriptionText.Text = currentSkin.Description;
+        _suppressSkinPreview = false;
 
         LanguageBox.Text = UpdatedSettings.PreferredSubtitleLanguage;
         ApiKeyBox.Text = UpdatedSettings.OpenSubtitlesApiKey;
@@ -215,8 +228,18 @@ public partial class SettingsWindow : Window
         ClearPositionsBtn.IsEnabled = false;
     }
 
+    private void SkinCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressSkinPreview || SkinCombo.SelectedItem is not SkinDefinition skin)
+            return;
+
+        SkinDescriptionText.Text = skin.Description;
+        SkinService.ApplySkin(Application.Current, skin.Id);
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
+        UpdatedSettings.Skin = (SkinCombo.SelectedItem as SkinDefinition)?.Id ?? SkinService.DefaultSkinId;
         UpdatedSettings.PreferredSubtitleLanguage = string.IsNullOrWhiteSpace(LanguageBox.Text)
             ? "en"
             : LanguageBox.Text.Trim().ToLowerInvariant();
@@ -234,5 +257,9 @@ public partial class SettingsWindow : Window
         DialogResult = true;
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        SkinService.ApplySkin(Application.Current, _originalSkin);
+        DialogResult = false;
+    }
 }
