@@ -2,6 +2,7 @@ namespace VPVIP.Models;
 
 public sealed class AppSettings
 {
+    public bool HasCompletedOnboarding { get; set; }
     public string PreferredSubtitleLanguage { get; set; } = "en";
     public string OpenSubtitlesApiKey { get; set; } = string.Empty;
     public string SubtitleProvider { get; set; } = "auto";

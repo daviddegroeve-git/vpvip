@@ -26,6 +26,7 @@ public partial class SettingsWindow : Window
 
         UpdatedSettings = new AppSettings
         {
+            HasCompletedOnboarding = current.HasCompletedOnboarding,
             PreferredSubtitleLanguage = current.PreferredSubtitleLanguage,
             OpenSubtitlesApiKey = current.OpenSubtitlesApiKey,
             SubtitleProvider = SettingsService.NormalizeSubtitleProvider(current.SubtitleProvider),
@@ -53,7 +54,10 @@ public partial class SettingsWindow : Window
         SkinDescriptionText.Text = currentSkin.Description;
         _suppressSkinPreview = false;
 
-        LanguageBox.Text = UpdatedSettings.PreferredSubtitleLanguage;
+        LanguageCombo.ItemsSource = SettingsService.SubtitleLanguages;
+        LanguageCombo.SelectedItem = SettingsService.SubtitleLanguages
+            .FirstOrDefault(l => string.Equals(l.Code, UpdatedSettings.PreferredSubtitleLanguage, StringComparison.OrdinalIgnoreCase))
+            ?? SettingsService.SubtitleLanguages[0];
         ApiKeyBox.Text = UpdatedSettings.OpenSubtitlesApiKey;
         foreach (ComboBoxItem item in SubtitleProviderCombo.Items)
         {
@@ -104,9 +108,7 @@ public partial class SettingsWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         UpdatedSettings.Skin = (SkinCombo.SelectedItem as SkinDefinition)?.Id ?? SkinService.DefaultSkinId;
-        UpdatedSettings.PreferredSubtitleLanguage = string.IsNullOrWhiteSpace(LanguageBox.Text)
-            ? "en"
-            : LanguageBox.Text.Trim().ToLowerInvariant();
+        UpdatedSettings.PreferredSubtitleLanguage = (LanguageCombo.SelectedItem as SubtitleLanguageOption)?.Code ?? "en";
         UpdatedSettings.OpenSubtitlesApiKey = ApiKeyBox.Text.Trim();
         UpdatedSettings.SubtitleProvider = SettingsService.NormalizeSubtitleProvider(
             (SubtitleProviderCombo.SelectedItem as ComboBoxItem)?.Tag as string);

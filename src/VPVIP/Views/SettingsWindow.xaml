@@ -71,8 +71,8 @@
                         <ComboBox x:Name="SkinCombo" DisplayMemberPath="DisplayName" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,4" SelectionChanged="SkinCombo_SelectionChanged"/>
                         <TextBlock x:Name="SkinDescriptionText" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,0,0,16" TextWrapping="Wrap"/>
 
-                        <TextBlock Text="Preferred Subtitle Language (ISO 639-1, e.g. en, es, fr)" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
-                        <TextBox x:Name="LanguageBox" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16"/>
+                        <TextBlock Text="Preferred Subtitle Language" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="LanguageCombo" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16"/>
 
                         <TextBlock Text="Subtitle Search Source" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4"/>
                         <ComboBox x:Name="SubtitleProviderCombo" Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderSubtle}" Padding="8,6" Margin="0,0,0,16">

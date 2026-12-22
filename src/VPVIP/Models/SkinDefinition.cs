@@ -4,4 +4,7 @@ public sealed record SkinDefinition(
     string Id,
     string DisplayName,
     string Description,
-    string ResourceUri);
+    string ResourceUri)
+{
+    public override string ToString() => DisplayName;
+}

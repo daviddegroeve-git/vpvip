@@ -136,6 +136,10 @@ public partial class MainWindow : Window
         InitializeLibVlcPlayer();
 
         ApplySettingsToUi();
+
+        if (!_settings.HasCompletedOnboarding)
+            RunFirstLaunchWizard();
+
         InitializePlaylist();
 
         if (!string.IsNullOrWhiteSpace(_initialFile) && File.Exists(_initialFile))
@@ -1685,6 +1689,23 @@ public partial class MainWindow : Window
     private void Preferences_Click(object sender, RoutedEventArgs e) => OnPreferencesRequested();
     private void SearchSubtitles_Click(object sender, RoutedEventArgs e) => OnSearchSubtitlesRequested();
     private void Shortcuts_Click(object sender, RoutedEventArgs e) => OnShortcutsRequested();
+    private void PersonalizeWizard_Click(object sender, RoutedEventArgs e) => RunFirstLaunchWizard();
+
+    private void RunFirstLaunchWizard()
+    {
+        var originalSkin = _settings.Skin;
+        var wizard = new Views.FirstRunWizardWindow(_settings) { Owner = this };
+        if (wizard.ShowDialog() == true)
+        {
+            _settings = wizard.UpdatedSettings;
+            ApplySettingsToUi();
+            _ = _settingsService.SaveAsync(_settings);
+        }
+        else
+        {
+            SkinService.ApplySkin(Application.Current, originalSkin);
+        }
+    }
     partial void OnPreferencesRequested();
     partial void OnSearchSubtitlesRequested();
     partial void OnShortcutsRequested();

@@ -135,6 +135,7 @@
 
             <MenuItem Header="_Help">
                 <MenuItem Header="_Shortcuts &amp; Mouse Controls" Click="Shortcuts_Click"/>
+                <MenuItem Header="_Personalize VPVIP Wizard..." Click="PersonalizeWizard_Click"/>
                 <MenuItem Header="_About VPVIP" Click="About_Click"/>
             </MenuItem>
                 </Menu>

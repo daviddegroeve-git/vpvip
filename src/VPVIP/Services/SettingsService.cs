@@ -4,8 +4,44 @@ using VPVIP.Models;
 
 namespace VPVIP.Services;
 
+public sealed record SubtitleLanguageOption(string Code, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+
 public sealed class SettingsService
 {
+    public static IReadOnlyList<SubtitleLanguageOption> SubtitleLanguages { get; } =
+    [
+        new("en", "English"),
+        new("es", "Spanish"),
+        new("fr", "French"),
+        new("de", "German"),
+        new("it", "Italian"),
+        new("pt", "Portuguese"),
+        new("pt-br", "Portuguese (Brazil)"),
+        new("ja", "Japanese"),
+        new("ko", "Korean"),
+        new("zh", "Chinese"),
+        new("ar", "Arabic"),
+        new("ru", "Russian"),
+        new("pl", "Polish"),
+        new("tr", "Turkish"),
+        new("nl", "Dutch"),
+        new("sv", "Swedish"),
+        new("no", "Norwegian"),
+        new("da", "Danish"),
+        new("fi", "Finnish"),
+        new("cs", "Czech"),
+        new("el", "Greek"),
+        new("he", "Hebrew"),
+        new("hi", "Hindi"),
+        new("ro", "Romanian"),
+        new("uk", "Ukrainian"),
+        new("vi", "Vietnamese"),
+        new("th", "Thai"),
+        new("id", "Indonesian")
+    ];
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -85,6 +121,7 @@ public sealed class SettingsService
     {
         var snapshot = new AppSettings
         {
+            HasCompletedOnboarding = settings.HasCompletedOnboarding,
             PreferredSubtitleLanguage = settings.PreferredSubtitleLanguage ?? "en",
             OpenSubtitlesApiKey = settings.OpenSubtitlesApiKey ?? string.Empty,
             SubtitleProvider = NormalizeSubtitleProvider(settings.SubtitleProvider),
