@@ -17,6 +17,7 @@ public static class ShortcutConflictHelper
 
     private static readonly HashSet<string> ModifierOnlyKeys = new(StringComparer.OrdinalIgnoreCase)
     {
+        "Ctrl", "Alt", "Shift",
         "LeftCtrl", "RightCtrl", "LeftShift", "RightShift", "LeftAlt", "RightAlt"
     };
 

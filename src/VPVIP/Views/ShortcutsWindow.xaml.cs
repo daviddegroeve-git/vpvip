@@ -236,11 +236,11 @@ public partial class ShortcutsWindow : Window
 
         if (ShortcutConflictHelper.IsModifierKey(key.KeyToken))
         {
-            if (key.KeyToken is "LeftCtrl" or "RightCtrl")
+            if (key.KeyToken is "Ctrl" or "LeftCtrl" or "RightCtrl")
                 CtrlToggle.IsChecked = CtrlToggle.IsChecked != true;
-            else if (key.KeyToken is "LeftAlt" or "RightAlt")
+            else if (key.KeyToken is "Alt" or "LeftAlt" or "RightAlt")
                 AltToggle.IsChecked = AltToggle.IsChecked != true;
-            else if (key.KeyToken is "LeftShift" or "RightShift")
+            else if (key.KeyToken is "Shift" or "LeftShift" or "RightShift")
                 ShiftToggle.IsChecked = ShiftToggle.IsChecked != true;
 
             DismissConflictBanner();
@@ -490,9 +490,9 @@ public partial class ShortcutsWindow : Window
 
     private bool IsModifierKeyActive(string keyToken) => keyToken switch
     {
-        "LeftCtrl" or "RightCtrl" => CtrlToggle.IsChecked == true,
-        "LeftAlt" or "RightAlt" => AltToggle.IsChecked == true,
-        "LeftShift" or "RightShift" => ShiftToggle.IsChecked == true,
+        "Ctrl" or "LeftCtrl" or "RightCtrl" => CtrlToggle.IsChecked == true,
+        "Alt" or "LeftAlt" or "RightAlt" => AltToggle.IsChecked == true,
+        "Shift" or "LeftShift" or "RightShift" => ShiftToggle.IsChecked == true,
         _ => false
     };
 

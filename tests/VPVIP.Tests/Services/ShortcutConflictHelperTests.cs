@@ -67,6 +67,19 @@ public class ShortcutConflictHelperTests
         {
             Assert.DoesNotContain(key, occupied);
             Assert.False(ShortcutConflictHelper.IsLockedKey(key));
+            Assert.False(ShortcutConflictHelper.IsModifierKey(key));
         }
+    }
+
+    [Theory]
+    [InlineData("Ctrl")]
+    [InlineData("Alt")]
+    [InlineData("Shift")]
+    [InlineData("RightCtrl")]
+    [InlineData("RightAlt")]
+    [InlineData("RightShift")]
+    public void IsModifierKey_RecognizesBothLeftAndRightModifierTokens(string keyToken)
+    {
+        Assert.True(ShortcutConflictHelper.IsModifierKey(keyToken));
     }
 }
