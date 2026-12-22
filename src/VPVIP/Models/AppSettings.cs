@@ -7,6 +7,7 @@ public sealed class AppSettings
     public string SubtitleProvider { get; set; } = "auto";
     public bool AutoFetchSubtitles { get; set; } = true;
     public bool SubtitlesBackground { get; set; }
+    public bool ShowRemainingTime { get; set; }
     public int SeekStepSeconds { get; set; } = 10;
     public int Volume { get; set; } = 80;
     public bool IsMuted { get; set; }

@@ -90,6 +90,7 @@ public sealed class SettingsService
             SubtitleProvider = NormalizeSubtitleProvider(settings.SubtitleProvider),
             AutoFetchSubtitles = settings.AutoFetchSubtitles,
             SubtitlesBackground = settings.SubtitlesBackground,
+            ShowRemainingTime = settings.ShowRemainingTime,
             SeekStepSeconds = settings.SeekStepSeconds,
             Volume = settings.Volume,
             IsMuted = settings.IsMuted,
