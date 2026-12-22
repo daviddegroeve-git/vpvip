@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     private bool _isPlaylistPinned;
     private long _subtitleDelayUs;
     private string? _attachedSubtitlePath;
+    private string? _selectedAspectRatioTag;
     private bool _pauseAfterNextLoad;
     private long? _pendingResumePositionMs;
     private string? _pendingResumeFilePath;
@@ -394,16 +395,7 @@ public partial class MainWindow : Window
         if (_mediaPlayer is null)
             return;
 
-        var lengthMs = _mediaPlayer.Length;
-        var timeMs = Math.Max(0, _mediaPlayer.Time);
-        var elapsed = FormatTime(timeMs);
-        var total = FormatTime(Math.Max(0, lengthMs));
-        var ratio = lengthMs > 0 ? Math.Clamp((double)timeMs / lengthMs, 0, 1) : 0;
-
-        ElapsedTimeText.Text = elapsed;
-        TotalTimeText.Text = total;
-        if (!_isDraggingSeek)
-            SeekSlider.Value = ratio * SeekSlider.Maximum;
+        UpdateTimeDisplay();
 
         PlayPauseBtn.Content = _mediaPlayer.IsPlaying ? "⏸ Pause" : "▶ Play";
 
@@ -412,22 +404,48 @@ public partial class MainWindow : Window
             _positionSaveTickCounter = 0;
             SaveCurrentPlaybackPosition();
         }
+    }
+
+    private void UpdateTimeDisplay()
+    {
+        if (_mediaPlayer is null)
+            return;
+
+        var lengthMs = _mediaPlayer.Length;
+        var timeMs = Math.Max(0, _mediaPlayer.Time);
+        var primary = PlaybackTimeFormatter.FormatPrimaryTime(timeMs, lengthMs, _settings.ShowRemainingTime);
+        var total = PlaybackTimeFormatter.FormatTime(Math.Max(0, lengthMs));
+        var ratio = lengthMs > 0 ? Math.Clamp((double)timeMs / lengthMs, 0, 1) : 0;
+
+        ElapsedTimeText.Text = primary;
+        TotalTimeText.Text = total;
+        if (!_isDraggingSeek)
+            SeekSlider.Value = ratio * SeekSlider.Maximum;
 
         if (UsesFloatingOverlay && _overlayWindow is not null && _overlayWindow.IsVisible)
         {
             _overlayWindow.UpdateState(
-                elapsed, total, ratio, _mediaPlayer.IsPlaying,
+                primary, total, ratio, _mediaPlayer.IsPlaying,
                 (int)VolumeSlider.Value, _settings.IsMuted, StatusText.Text);
         }
     }
 
-    private static string FormatTime(long ms)
+    public void ToggleRemainingTimeDisplay()
     {
-        var ts = TimeSpan.FromMilliseconds(ms);
-        return ts.TotalHours >= 1
-            ? $"{(int)ts.TotalHours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}"
-            : $"00:{ts.Minutes:D2}:{ts.Seconds:D2}";
+        _settings.ShowRemainingTime = !_settings.ShowRemainingTime;
+        _ = _settingsService.SaveAsync(_settings);
+
+        if (_mediaPlayer is not null && _mediaPlayer.State != VLCState.Stopped)
+            UpdateTimeDisplay();
     }
+
+    private void ElapsedTimeText_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        ToggleRemainingTimeDisplay();
+    }
+
+    private static string FormatTime(long ms) => PlaybackTimeFormatter.FormatTime(ms);
 
     public void TogglePlayPause()
     {
@@ -634,6 +652,8 @@ public partial class MainWindow : Window
             WindowFrameBorder.BorderThickness = new Thickness(0);
             if (!_isPlaylistPinned)
                 HideDockedPlaylistUi();
+            _isFullscreen = true;
+            FullscreenMenuItem.IsChecked = true;
             RootGrid.Margin = new Thickness(0);
             System.Windows.Shell.WindowChrome.SetWindowChrome(this, null);
             if (WindowState == WindowState.Maximized)
@@ -641,8 +661,7 @@ public partial class MainWindow : Window
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             WindowState = WindowState.Maximized;
-            _isFullscreen = true;
-            FullscreenMenuItem.IsChecked = true;
+            UpdateMaximizedChromeMargin();
 
             _overlayWindow ??= new FullscreenOverlayWindow(this) { Owner = this };
             _overlayWindow.UpdateViewState(CurrentViewMode, true);
@@ -1022,11 +1041,24 @@ public partial class MainWindow : Window
         if (_mediaPlayer is null || sender is not MenuItem mi)
             return;
 
-        var tag = mi.Tag?.ToString();
-        if (string.Equals(tag, "FILL", StringComparison.OrdinalIgnoreCase) && VideoView.ActualWidth > 0 && VideoView.ActualHeight > 0)
-            _mediaPlayer.AspectRatio = $"{(int)VideoView.ActualWidth}:{(int)VideoView.ActualHeight}";
+        _selectedAspectRatioTag = mi.Tag?.ToString();
+        ApplyAspectRatio();
+    }
+
+    private void ApplyAspectRatio()
+    {
+        if (_mediaPlayer is null)
+            return;
+
+        if (string.Equals(_selectedAspectRatioTag, "FILL", StringComparison.OrdinalIgnoreCase))
+        {
+            if (VideoView.ActualWidth > 0 && VideoView.ActualHeight > 0)
+                _mediaPlayer.AspectRatio = $"{(int)VideoView.ActualWidth}:{(int)VideoView.ActualHeight}";
+        }
         else
-            _mediaPlayer.AspectRatio = string.IsNullOrEmpty(tag) ? null : tag;
+        {
+            _mediaPlayer.AspectRatio = string.IsNullOrEmpty(_selectedAspectRatioTag) ? null : _selectedAspectRatioTag;
+        }
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e) => TogglePlayPause();
@@ -1218,6 +1250,7 @@ public partial class MainWindow : Window
                 _mediaPlayer.Mute = _settings.IsMuted;
                 if (_subtitleDelayUs != 0)
                     _mediaPlayer.SetSpuDelay(_subtitleDelayUs);
+                ApplyAspectRatio();
             }
             if (_pendingSeekAfterLoadMs.HasValue && _mediaPlayer is not null)
             {
@@ -1447,6 +1480,8 @@ public partial class MainWindow : Window
         int rounded = (int)Math.Clamp(Math.Round(rawWidth / 10.0) * 10, 110, 280);
         LeftSeekZone.Width = rounded;
         RightSeekZone.Width = rounded;
+        if (string.Equals(_selectedAspectRatioTag, "FILL", StringComparison.OrdinalIgnoreCase))
+            ApplyAspectRatio();
     }
 
     private void SeekZone_MouseEnter(object sender, MouseEventArgs e)

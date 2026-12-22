@@ -137,4 +137,10 @@ public partial class FullscreenOverlayWindow : Window
     private void Overlay_PreviewKeyDown(object sender, KeyEventArgs e) => _host.HandleShortcutKey(e);
 
     private void Overlay_MouseWheel(object sender, MouseWheelEventArgs e) => _host.AdjustVolumeByWheel(e.Delta);
+
+    private void ElapsedText_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        _host.ToggleRemainingTimeDisplay();
+    }
 }
