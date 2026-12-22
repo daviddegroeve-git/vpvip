@@ -8,8 +8,9 @@
         Width="1120"
         MinHeight="460"
         MinWidth="680"
-        Background="{StaticResource BgPrimary}"
-        Foreground="{StaticResource TextPrimary}"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="{DynamicResource AppFontFamily}"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True"
         Drop="Window_Drop"
@@ -25,8 +26,8 @@
                       GlassFrameThickness="0"
                       CornerRadius="0"/>
     </WindowChrome.WindowChrome>
-    <Border x:Name="WindowFrameBorder" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0">
-    <Grid x:Name="RootGrid">
+    <Border x:Name="WindowFrameBorder" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0">
+    <Grid x:Name="RootGrid" Background="{DynamicResource BgPrimary}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -34,12 +35,14 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Custom Dark Title + Menu Bar -->
+        <!-- Custom Skin-Aware Title + Menu Bar -->
         <Border x:Name="TopMenuBar"
                 Grid.Row="0"
-                Background="{StaticResource BgSurface}"
-                BorderBrush="{StaticResource BorderSubtle}"
-                BorderThickness="0,0,0,1"
+                Margin="{DynamicResource TopBarMargin}"
+                CornerRadius="{DynamicResource TopBarCornerRadius}"
+                Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="{DynamicResource TopBarBorderThickness}"
                 MouseLeave="TopMenuBar_MouseLeave">
             <Grid Height="32">
                 <Grid.ColumnDefinitions>
@@ -79,6 +82,11 @@
                     <MenuItem Header="4:3" Click="AspectRatio_Click" Tag="4:3"/>
                     <MenuItem Header="Fill" Click="AspectRatio_Click" Tag="FILL"/>
                 </MenuItem>
+                <MenuItem Header="_Skin">
+                    <MenuItem x:Name="SkinSpatialMenuItem" Header="Obsidian _Spatial" IsCheckable="True" Tag="obsidian-spatial" Click="SkinMenuItem_Click"/>
+                    <MenuItem x:Name="SkinEditorialMenuItem" Header="Aether _Editorial" IsCheckable="True" Tag="aether-editorial" Click="SkinMenuItem_Click"/>
+                    <MenuItem x:Name="SkinHudMenuItem" Header="Kinetic _HUD" IsCheckable="True" Tag="kinetic-hud" Click="SkinMenuItem_Click"/>
+                </MenuItem>
             </MenuItem>
 
             <MenuItem Header="_Playback">
@@ -115,6 +123,7 @@
                 <MenuItem Header="_Load Subtitle File..." InputGestureText="Ctrl+L" Click="LoadSubtitleFile_Click"/>
                 <MenuItem Header="_Search &amp; Download Subtitles..." InputGestureText="Ctrl+Shift+S" Click="SearchSubtitles_Click"/>
                 <MenuItem x:Name="AutoFetchSubtitlesMenuItem" Header="_Auto-Fetch Subtitles" IsCheckable="True" Click="AutoFetchToggle_Click"/>
+                <MenuItem x:Name="SubtitlesBackgroundMenuItem" Header="Subtitles _Background" IsCheckable="True" Click="SubtitlesBackgroundToggle_Click"/>
                 <Separator/>
                 <MenuItem x:Name="SubtitleTracksMenu" Header="Subtitle _Track"/>
                 <MenuItem Header="Subtitle _Delay">
@@ -133,7 +142,7 @@
                 <TextBlock x:Name="WindowTitleText"
                            Grid.Column="1"
                            Text="VPVIP"
-                           Foreground="{StaticResource TextMuted}"
+                           Foreground="{DynamicResource TextMuted}"
                            FontSize="12"
                            VerticalAlignment="Center"
                            HorizontalAlignment="Center"
@@ -144,7 +153,7 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button Content="—" Width="42" Height="32" Style="{StaticResource TransportButtonStyle}" Margin="0" Padding="0" Click="Minimize_Click" ToolTip="Minimize"/>
                     <Button x:Name="MaxRestoreBtn" Content="□" Width="42" Height="32" Style="{StaticResource TransportButtonStyle}" Margin="0" Padding="0" Click="MaximizeRestore_Click" ToolTip="Maximize"/>
-                    <Button Content="✕" Width="42" Height="32" Margin="0" Padding="0" Foreground="{StaticResource TextPrimary}" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="Exit_Click" ToolTip="Close">
+                    <Button Content="✕" Width="42" Height="32" Margin="0" Padding="0" Foreground="{DynamicResource TextPrimary}" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="Exit_Click" ToolTip="Close">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="Bd" Background="{TemplateBinding Background}">
@@ -166,7 +175,7 @@
         </Border>
 
         <!-- Video Surface + Attachable Playlist -->
-        <Grid Grid.Row="1" Background="Black">
+        <Grid Grid.Row="1" Background="{DynamicResource BgPrimary}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
@@ -175,7 +184,7 @@
 
             <vlc:VideoView x:Name="VideoView" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                 <Grid x:Name="VideoOverlayGrid"
-                      Background="#121212"
+                      Background="{DynamicResource BgPrimary}"
                       Focusable="True"
                       AllowDrop="True"
                       Drop="Window_Drop"
@@ -203,6 +212,7 @@
                             <MenuItem Header="Subtitles">
                                 <MenuItem Header="Load Subtitle File..." Click="LoadSubtitleFile_Click"/>
                                 <MenuItem Header="Search &amp; Download Subtitles..." Click="SearchSubtitles_Click"/>
+                                <MenuItem x:Name="ContextSubtitlesBackgroundMenuItem" Header="Subtitles Background" IsCheckable="True" Click="SubtitlesBackgroundToggle_Click"/>
                                 <Separator/>
                                 <MenuItem Header="Delay -500 ms" Click="SubtitleDelay_Click" Tag="-500"/>
                                 <MenuItem Header="Delay +500 ms" Click="SubtitleDelay_Click" Tag="500"/>
@@ -213,6 +223,11 @@
                             <MenuItem Header="Playlist" InputGestureText="Ctrl+P" Click="TogglePlaylist_Click"/>
                             <MenuItem Header="Toggle Minimal Mode" InputGestureText="Ctrl+M" Click="ContextMinimalMode_Click"/>
                             <MenuItem x:Name="ContextVideoFrameMenuItem" Header="Video Frame" InputGestureText="Ctrl+Shift+M" IsCheckable="True" Click="ContextVideoFrame_Click"/>
+                            <MenuItem Header="Skin">
+                                <MenuItem x:Name="ContextSkinSpatialMenuItem" Header="Obsidian Spatial" IsCheckable="True" Tag="obsidian-spatial" Click="SkinMenuItem_Click"/>
+                                <MenuItem x:Name="ContextSkinEditorialMenuItem" Header="Aether Editorial" IsCheckable="True" Tag="aether-editorial" Click="SkinMenuItem_Click"/>
+                                <MenuItem x:Name="ContextSkinHudMenuItem" Header="Kinetic HUD" IsCheckable="True" Tag="kinetic-hud" Click="SkinMenuItem_Click"/>
+                            </MenuItem>
                             <MenuItem Header="Open File..." InputGestureText="Ctrl+O" Click="OpenFile_Click"/>
                             <MenuItem Header="Open Folder Files..." Click="OpenFolder_Click"/>
                             <Separator/>
@@ -261,7 +276,7 @@
                         </Border.Background>
                         <TextBlock x:Name="LeftSeekZoneText"
                                    Text="&lt; 10 secs"
-                                   Foreground="{StaticResource TextPrimary}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    FontSize="15"
                                    FontWeight="SemiBold"
                                    HorizontalAlignment="Center"
@@ -293,48 +308,84 @@
                         </Border.Background>
                         <TextBlock x:Name="RightSeekZoneText"
                                    Text="&gt; 10 secs"
-                                   Foreground="{StaticResource TextPrimary}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    FontSize="15"
                                    FontWeight="SemiBold"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Top"
                                    Margin="0,18,0,0"/>
                     </Border>
+
+                    <!-- Skin: Obsidian Spatial Ambient Aura -->
+                    <Grid x:Name="SpatialAuraGrid" Visibility="{DynamicResource SpatialAuraVisibility}" IsHitTestVisible="False">
+                        <Ellipse Width="520" Height="320" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.22">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="#38BDF8" Offset="0"/>
+                                    <GradientStop Color="#0038BDF8" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                    </Grid>
+
+                    <!-- Skin: Kinetic HUD Corner Reticles -->
+                    <Grid x:Name="HudReticleGrid" Visibility="{DynamicResource HudReticleVisibility}" Margin="16" IsHitTestVisible="False">
+                        <Border Width="18" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5,1.5,0,0" Opacity="0.55"/>
+                        <Border Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0,1.5,1.5,0" Opacity="0.55"/>
+                        <Border Width="18" Height="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5,0,0,1.5" Opacity="0.55"/>
+                        <Border Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0,0,1.5,1.5" Opacity="0.55"/>
+                    </Grid>
+
                     <!-- Brief Non-Blocking OSD Overlay -->
                     <Border x:Name="OsdBanner"
-                            Background="#CC18181B"
-                            CornerRadius="8"
+                            Background="{DynamicResource OsdBgBrush}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource ControlCornerRadius}"
                             Padding="14,8"
                             Margin="20"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Top"
                             Visibility="Collapsed"
                             IsHitTestVisible="False">
-                        <TextBlock x:Name="OsdText" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="OsdText" Foreground="{DynamicResource TextPrimary}" FontSize="15" FontWeight="SemiBold"/>
                     </Border>
 
                     <!-- 5-Second Resume Last Position Prompt -->
                     <Border x:Name="ResumePromptBanner"
-                            Background="#E618181B"
-                            BorderBrush="{StaticResource BorderSubtle}"
+                            Background="{DynamicResource OsdBgBrush}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
-                            CornerRadius="8"
+                            CornerRadius="{DynamicResource PanelCornerRadius}"
                             Padding="14,10"
                             Margin="20"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Bottom"
                             Visibility="Collapsed">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="ResumePromptText" Text="Resume from 00:00:00?" Foreground="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <Button Content="Resume" Style="{StaticResource PrimaryTransportButtonStyle}" Click="ResumePosition_Click" Margin="0,0,6,0"/>
-                            <Button Content="Never for file again" Style="{StaticResource TransportButtonStyle}" Click="NeverResumeThisFile_Click" Margin="0,0,4,0"/>
-                            <Button Content="Never show last positions again" Style="{StaticResource TransportButtonStyle}" Click="NeverResumeAnyFile_Click" Margin="0,0,4,0"/>
-                            <Button Content="✕" Style="{StaticResource TransportButtonStyle}" Click="DismissResumePrompt_Click" ToolTip="Dismiss"/>
-                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="ResumePromptText" Grid.Column="0" Text="Resume from 00:00:00?" Foreground="{DynamicResource TextPrimary}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Resume" Style="{StaticResource PrimaryTransportButtonStyle}" Click="ResumePosition_Click" Margin="0,0,6,0"/>
+                                <Button Content="Never for file again" Style="{StaticResource TransportButtonStyle}" Click="NeverResumeThisFile_Click" Margin="0,0,4,0"/>
+                                <Button Content="Never show last positions again" Style="{StaticResource TransportButtonStyle}" Click="NeverResumeAnyFile_Click" Margin="0,0,4,0"/>
+                                <Button Content="✕" Style="{StaticResource TransportButtonStyle}" Click="DismissResumePrompt_Click" ToolTip="Dismiss"/>
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
                     <!-- Empty State Prompt -->
-                    <Border x:Name="EmptyStatePanel" Background="#CC121212" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="10">
+                    <Border x:Name="EmptyStatePanel"
+                            Background="{DynamicResource EmptyStateBgBrush}"
+                            BorderBrush="{DynamicResource EmptyStateBorderBrush}"
+                            BorderThickness="1"
+                            Padding="28"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource PanelCornerRadius}">
                         <StackPanel HorizontalAlignment="Center">
                             <Image Source="pack://application:,,,/Assets/vpvip.png"
                                    Width="96" Height="96"
@@ -342,8 +393,8 @@
                                    RenderOptions.BitmapScalingMode="HighQuality"
                                    HorizontalAlignment="Center"
                                    Margin="0,0,0,14"/>
-                            <TextBlock Text="VPVIP Video Player" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                            <TextBlock Text="Drop a video file here or click Open File to start watching" FontSize="13" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+                            <TextBlock Text="VPVIP Video Player" FontFamily="{DynamicResource TitleFontFamily}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock Text="Drop a video file here or click Open File to start watching" FontSize="13" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,16"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <Button Content="Open Video File..." Style="{StaticResource PrimaryTransportButtonStyle}" Click="OpenFile_Click" Margin="0,0,8,0"/>
                                 <Button Content="Open Folder Files..." Style="{StaticResource TransportButtonStyle}" Click="OpenFolder_Click"/>
@@ -354,18 +405,18 @@
             </vlc:VideoView>
 
             <GridSplitter x:Name="PlaylistSplitter" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                          Background="{StaticResource BorderSubtle}" Visibility="Collapsed"/>
+                          Background="Transparent" Visibility="Collapsed"/>
             <ContentPresenter x:Name="DockedPlaylistHost" Grid.Column="2" Visibility="Collapsed" MouseLeave="DockedPlaylistHost_MouseLeave"/>
         </Grid>
 
         <!-- End-of-Playback Mouse-Friendly Prompt -->
-        <Border x:Name="EndOfPlaybackBanner" Grid.Row="2" Background="#1F2937" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="14,8" Visibility="Collapsed">
+        <Border x:Name="EndOfPlaybackBanner" Grid.Row="2" Background="{DynamicResource EndBannerBgBrush}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="14,8" Visibility="Collapsed">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="EndOfPlaybackText" Grid.Column="0" Text="Playback finished." Foreground="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center"/>
+                <TextBlock x:Name="EndOfPlaybackText" Grid.Column="0" Text="Playback finished." Foreground="{DynamicResource TextPrimary}" FontSize="13" VerticalAlignment="Center"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button x:Name="PlayNextEndBtn" Content="⏭ Play Next File" Style="{StaticResource PrimaryTransportButtonStyle}" Click="NextFile_Click" Margin="0,0,8,0"/>
                     <Button Content="Open File..." Style="{StaticResource TransportButtonStyle}" Click="OpenFile_Click" Margin="0,0,8,0"/>
@@ -374,8 +425,16 @@
             </Grid>
         </Border>
 
-        <!-- Slim Dark Bottom Control Bar -->
-        <Border x:Name="BottomControlBar" Grid.Row="3" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="12,8">
+        <!-- Skin-Aware Bottom Control Bar -->
+        <Border x:Name="BottomControlBar"
+                Grid.Row="3"
+                Margin="{DynamicResource ControlBarMargin}"
+                CornerRadius="{DynamicResource ControlBarCornerRadius}"
+                Background="{DynamicResource ControlBarBgBrush}"
+                BorderBrush="{DynamicResource ControlBarBorderBrush}"
+                BorderThickness="{DynamicResource ControlBarBorderThickness}"
+                Padding="14,9"
+                SizeChanged="BottomControlBar_SizeChanged">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -389,13 +448,13 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ElapsedTimeText" Grid.Column="0" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="ElapsedTimeText" Grid.Column="0" Text="00:00:00" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <Slider x:Name="SeekSlider" Grid.Column="1" Minimum="0" Maximum="1000" VerticalAlignment="Center"
                             IsMoveToPointEnabled="True"
                             PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
                             PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"
                             LostMouseCapture="SeekSlider_LostMouseCapture"/>
-                    <TextBlock x:Name="TotalTimeText" Grid.Column="2" Text="00:00:00" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    <TextBlock x:Name="TotalTimeText" Grid.Column="2" Text="00:00:00" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </Grid>
 
                 <!-- Transport & Mouse Controls -->
@@ -406,9 +465,9 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock x:Name="StatusText" Grid.Column="0" Text="Ready" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="StatusText" Grid.Column="0" Text="Ready" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="CenterTransportPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
                         <Button x:Name="PrevFileBtn" Content="⏮ Prev" Style="{StaticResource TransportButtonStyle}" Click="PrevFile_Click" ToolTip="Previous file in folder"/>
                         <Button Content="↺ -10s" Style="{StaticResource TransportButtonStyle}" Click="Rewind_Click" ToolTip="Rewind 10 seconds"/>
                         <Button x:Name="PlayPauseBtn" Content="▶ Play" Style="{StaticResource PrimaryTransportButtonStyle}" Click="PlayPause_Click" ToolTip="Play / Pause (Space)"/>
@@ -416,9 +475,25 @@
                         <Button x:Name="NextFileBtn" Content="⏭ Next" Style="{StaticResource TransportButtonStyle}" Click="NextFile_Click" ToolTip="Next file in folder"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Content="📃 Playlist" Style="{StaticResource TransportButtonStyle}" Click="TogglePlaylist_Click" ToolTip="Show / Hide Playlist (Ctrl+P)"/>
-                        <Button Content="💬 Subtitles" Style="{StaticResource TransportButtonStyle}" Click="SearchSubtitles_Click" ToolTip="Search &amp; download subtitles"/>
+                    <StackPanel x:Name="RightControlsPanel" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="PlaylistBtn" Style="{StaticResource TransportButtonStyle}" Click="TogglePlaylist_Click" ToolTip="Show / Hide Playlist (Ctrl+P)">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="📃"/>
+                                <TextBlock x:Name="PlaylistBtnLabel" Text=" Playlist"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SubtitlesBtn" Style="{StaticResource TransportButtonStyle}" Click="SearchSubtitles_Click" ToolTip="Search &amp; download subtitles (Ctrl+Shift+S)">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="💬"/>
+                                <TextBlock x:Name="SubtitlesBtnLabel" Text=" Subtitles"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BottomViewBtn" Style="{StaticResource TransportButtonStyle}" Click="BottomViewBtn_Click" ToolTip="Switch view mode (Normal / Minimal / Video Frame)">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="🗔"/>
+                                <TextBlock x:Name="ViewBtnLabel" Text=" View"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="MuteBtn" Content="🔊" Style="{StaticResource TransportButtonStyle}" Click="Mute_Click" ToolTip="Mute (M)"/>
                         <Slider x:Name="VolumeSlider" Width="95" Minimum="0" Maximum="100" Value="80" VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged" ToolTip="Volume (Mouse Wheel)"/>
                         <Button Content="⛶" Style="{StaticResource TransportButtonStyle}" Click="Fullscreen_Click" ToolTip="Fullscreen (F11 / Double-click)"/>

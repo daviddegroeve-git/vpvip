@@ -25,6 +25,23 @@ public sealed class SettingsService
             : settingsFilePath;
     }
 
+    public AppSettings Load()
+    {
+        if (!File.Exists(_settingsFilePath))
+            return new AppSettings();
+
+        try
+        {
+            using var stream = File.OpenRead(_settingsFilePath);
+            var settings = JsonSerializer.Deserialize<AppSettings>(stream, JsonOptions);
+            return NormalizeSettings(settings);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return new AppSettings();
+        }
+    }
+
     public async Task<AppSettings> LoadAsync(CancellationToken ct = default)
     {
         if (!File.Exists(_settingsFilePath))
@@ -33,29 +50,35 @@ public sealed class SettingsService
         try
         {
             await using var stream = File.OpenRead(_settingsFilePath);
-            var settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, ct);
-            if (settings is null)
-                return new AppSettings();
-
-            settings.PreferredSubtitleLanguage = string.IsNullOrWhiteSpace(settings.PreferredSubtitleLanguage)
-                ? "en"
-                : settings.PreferredSubtitleLanguage;
-            settings.OpenSubtitlesApiKey ??= string.Empty;
-            settings.SubtitleProvider = NormalizeSubtitleProvider(settings.SubtitleProvider);
-            settings.RecentFiles ??= [];
-            settings.Shortcuts ??= [];
-            settings.LastPositions ??= [];
-            settings.NeverAskResumeFiles ??= [];
-            settings.LastFolderFiles ??= [];
-            settings.NeverAskResumeFolders ??= [];
-            if (settings.SeekStepSeconds <= 0)
-                settings.SeekStepSeconds = 10;
-            return settings;
+            var settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, ct).ConfigureAwait(false);
+            return NormalizeSettings(settings);
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             return new AppSettings();
         }
+    }
+
+    private static AppSettings NormalizeSettings(AppSettings? settings)
+    {
+        if (settings is null)
+            return new AppSettings();
+
+        settings.PreferredSubtitleLanguage = string.IsNullOrWhiteSpace(settings.PreferredSubtitleLanguage)
+            ? "en"
+            : settings.PreferredSubtitleLanguage;
+        settings.OpenSubtitlesApiKey ??= string.Empty;
+        settings.SubtitleProvider = NormalizeSubtitleProvider(settings.SubtitleProvider);
+        settings.Skin = SkinService.NormalizeSkinId(settings.Skin);
+        settings.RecentFiles ??= [];
+        settings.Shortcuts ??= [];
+        settings.LastPositions ??= [];
+        settings.NeverAskResumeFiles ??= [];
+        settings.LastFolderFiles ??= [];
+        settings.NeverAskResumeFolders ??= [];
+        if (settings.SeekStepSeconds <= 0)
+            settings.SeekStepSeconds = 10;
+        return settings;
     }
 
     public async Task SaveAsync(AppSettings settings, CancellationToken ct = default)
@@ -66,12 +89,14 @@ public sealed class SettingsService
             OpenSubtitlesApiKey = settings.OpenSubtitlesApiKey ?? string.Empty,
             SubtitleProvider = NormalizeSubtitleProvider(settings.SubtitleProvider),
             AutoFetchSubtitles = settings.AutoFetchSubtitles,
+            SubtitlesBackground = settings.SubtitlesBackground,
             SeekStepSeconds = settings.SeekStepSeconds,
             Volume = settings.Volume,
             IsMuted = settings.IsMuted,
             RememberLastPosition = settings.RememberLastPosition,
             AutoPlayNext = settings.AutoPlayNext,
             PlaylistDetached = settings.PlaylistDetached,
+            Skin = SkinService.NormalizeSkinId(settings.Skin),
             RecentFiles = settings.RecentFiles is null ? [] : [.. settings.RecentFiles],
             Shortcuts = settings.Shortcuts is null ? [] : new Dictionary<string, string>(settings.Shortcuts),
             LastPositions = settings.LastPositions is null ? [] : new Dictionary<string, long>(settings.LastPositions),

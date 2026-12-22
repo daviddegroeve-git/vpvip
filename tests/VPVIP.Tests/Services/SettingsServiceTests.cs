@@ -19,6 +19,7 @@ public class SettingsServiceTests
         Assert.Equal(10, settings.SeekStepSeconds);
         Assert.Equal(80, settings.Volume);
         Assert.False(settings.IsMuted);
+        Assert.False(settings.SubtitlesBackground);
         Assert.Empty(settings.RecentFiles);
     }
 
@@ -37,6 +38,7 @@ public class SettingsServiceTests
                 SeekStepSeconds = 15,
                 Volume = 65,
                 IsMuted = true,
+                SubtitlesBackground = true,
                 RecentFiles = [@"C:\Videos\movie.mkv"]
             };
 
@@ -49,6 +51,7 @@ public class SettingsServiceTests
             Assert.Equal(15, loaded.SeekStepSeconds);
             Assert.Equal(65, loaded.Volume);
             Assert.True(loaded.IsMuted);
+            Assert.True(loaded.SubtitlesBackground);
             Assert.Single(loaded.RecentFiles);
             Assert.Equal(@"C:\Videos\movie.mkv", loaded.RecentFiles[0]);
         }
