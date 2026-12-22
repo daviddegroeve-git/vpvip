@@ -110,33 +110,6 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-
-            <!-- Tab 2: Customizable Shortcuts -->
-            <TabItem Header="Shortcuts">
-                <Grid Margin="4,12,4,4">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <Grid Grid.Row="0" Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="ShortcutsHintText" Grid.Column="0"
-                                   Text="Showing common shortcuts. Click a box and press any key combination."
-                                   Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                        <Button x:Name="ToggleAdvancedBtn" Grid.Column="1" Content="Advanced..." Style="{StaticResource TransportButtonStyle}" Click="ToggleAdvanced_Click" Margin="8,0,4,0"/>
-                        <Button Grid.Column="2" Content="Reset Defaults" Style="{StaticResource TransportButtonStyle}" Click="ResetShortcuts_Click"/>
-                    </Grid>
-
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="ShortcutsPanel"/>
-                    </ScrollViewer>
-                </Grid>
-            </TabItem>
         </TabControl>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,14,16,16">

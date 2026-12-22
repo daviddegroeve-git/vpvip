@@ -131,17 +131,12 @@ public partial class MainWindow
 
     partial void OnShortcutsRequested()
     {
-        var dlg = new ShortcutsWindow { Owner = this };
-        dlg.ShowDialog();
-        if (dlg.OpenShortcutsPreferencesRequested)
+        var dlg = new ShortcutsWindow(_settings.Shortcuts) { Owner = this };
+        if (dlg.ShowDialog() == true)
         {
-            var settingsDlg = new SettingsWindow(_settings, initialTabIndex: 1) { Owner = this };
-            if (settingsDlg.ShowDialog() == true)
-            {
-                _settings = settingsDlg.UpdatedSettings;
-                ApplySettingsToUi();
-                _ = _settingsService.SaveAsync(_settings);
-            }
+            _settings.Shortcuts = dlg.UpdatedShortcuts;
+            ApplySettingsToUi();
+            _ = _settingsService.SaveAsync(_settings);
         }
     }
 }
